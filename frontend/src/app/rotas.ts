@@ -1,11 +1,15 @@
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-type RotaObra =
-  | { secao: 'obra'; idLivro: string }
+export const caminhoNovaObra = '/obras/nova';
+export type SecaoObra = 'editor' | 'historico' | 'colaboradores' | 'pull-requests';
+
+export type RotaObra =
+  | { secao: 'obra' | SecaoObra; idLivro: string }
   | { secao: 'novoPullRequest'; idLivro: string; idBranchOrigem: string | null };
 
-export function caminhoObra(idLivro: string) {
-  return `/obras/${encodeURIComponent(idLivro)}`;
+export function caminhoObra(idLivro: string, secao?: SecaoObra) {
+  const base = `/obras/${encodeURIComponent(idLivro)}`;
+  return secao ? `${base}/${secao}` : base;
 }
 
 export function caminhoNovoPullRequest(idLivro: string, idBranchOrigem: string) {
@@ -14,11 +18,12 @@ export function caminhoNovoPullRequest(idLivro: string, idBranchOrigem: string) 
 }
 
 export function lerRotaObra(caminho: string, busca: string): RotaObra | null {
-  const rota = /^\/obras\/([^/]+)(\/pull-requests\/novo)?\/?$/.exec(caminho);
+  const rota = /^\/obras\/([^/]+)(?:\/(editor|historico|colaboradores|pull-requests(?:\/novo)?))?\/?$/.exec(caminho);
   if (!rota || !uuid.test(rota[1])) return null;
 
   const idLivro = rota[1].toLowerCase();
-  if (!rota[2]) return { secao: 'obra', idLivro };
+  const secao = rota[2] as SecaoObra | 'pull-requests/novo' | undefined;
+  if (secao !== 'pull-requests/novo') return { secao: secao ?? 'obra', idLivro };
 
   const origem = new URLSearchParams(busca).get('idBranchOrigem');
   const idBranchOrigem = origem && uuid.test(origem) ? origem.toLowerCase() : null;

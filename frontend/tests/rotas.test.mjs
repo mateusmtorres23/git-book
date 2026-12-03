@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { caminhoNovoPullRequest, caminhoObra, destinoDepoisDoLogin, lerRotaObra } from '../src/app/rotas.ts';
+import { caminhoNovaObra, caminhoNovoPullRequest, caminhoObra, destinoDepoisDoLogin, lerRotaObra } from '../src/app/rotas.ts';
 
 const livro = '11111111-1111-1111-1111-111111111111';
 const branch = '22222222-2222-2222-2222-222222222222';
@@ -18,6 +18,14 @@ test('reconhece a área da obra e a origem recebida do editor', () => {
 test('retorna ao caminho, parâmetros e fragmento após o login', () => {
   const destino = `/obras/${livro}/pull-requests/novo?idBranchOrigem=${branch}#formulario`;
   assert.equal(destinoDepoisDoLogin(destino), destino);
+});
+
+test('as áreas da obra têm caminhos protegidos próprios', () => {
+  assert.equal(destinoDepoisDoLogin(caminhoNovaObra), '/obras/nova');
+  for (const secao of ['editor', 'historico', 'colaboradores', 'pull-requests']) {
+    assert.equal(caminhoObra(livro, secao), `/obras/${livro}/${secao}`);
+    assert.deepEqual(lerRotaObra(caminhoObra(livro, secao), ''), { idLivro: livro, secao });
+  }
 });
 
 test('descarta retornos externos, públicos ou para a API', () => {
