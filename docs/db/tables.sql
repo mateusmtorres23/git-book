@@ -25,6 +25,7 @@ CREATE TABLE branch (
     id_livro UUID NOT NULL REFERENCES livro (id_livro),
     id_autor UUID NOT NULL REFERENCES usuario (id_usuario),
     id_commit_atual UUID,
+    id_commit_origem UUID,
     nome VARCHAR(100) NOT NULL,
     is_main BOOLEAN NOT NULL DEFAULT FALSE,
     data_criacao TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -50,6 +51,10 @@ CREATE TABLE commit (
 ALTER TABLE branch
     ADD CONSTRAINT fk_branch_commit_atual
     FOREIGN KEY (id_commit_atual) REFERENCES commit (id_commit);
+
+ALTER TABLE branch
+    ADD CONSTRAINT fk_branch_commit_origem
+    FOREIGN KEY (id_commit_origem) REFERENCES commit (id_commit);
 
 CREATE TABLE commit_pai (
     id_paternidade UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -152,6 +157,7 @@ CREATE TABLE sugestao (
     status VARCHAR(20) NOT NULL DEFAULT 'PENDENTE',
     data_sugestao TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     data_avaliacao TIMESTAMP,
+    id_usuario_retirada UUID REFERENCES usuario (id_usuario),
     CONSTRAINT ck_sugestao_status CHECK (status IN ('PENDENTE', 'RETIRADA'))
 );
 

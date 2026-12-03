@@ -6,13 +6,14 @@ const titulos: Record<RotaObra['secao'], string> = {
   obra: 'Visão geral',
   editor: 'Editor',
   historico: 'Histórico',
+  prazos: 'Prazos',
   colaboradores: 'Colaboradores',
   'pull-requests': 'Pull requests',
   novoPullRequest: 'Abrir pull request',
   pullRequest: 'Detalhe do pull request',
 };
 
-const secoes: SecaoObra[] = ['editor', 'historico', 'pull-requests', 'colaboradores'];
+const secoes: SecaoObra[] = ['editor', 'historico', 'prazos', 'pull-requests', 'colaboradores'];
 
 export function NavegacaoObra({ rota, podeGerenciar, seguirLink }: {
   rota: RotaObra;
@@ -29,16 +30,5 @@ export function NavegacaoObra({ rota, podeGerenciar, seguirLink }: {
           aria-current={secao === item ? 'page' : undefined}>{titulos[item]}</a>
       ))}
     </nav>
-  );
-}
-
-export function SecaoEmPreparacao({ secao }: {
-  secao: Exclude<RotaObra['secao'], 'obra' | 'colaboradores'>;
-}) {
-  return (
-    <section>
-      <h2>{titulos[secao]}</h2>
-      <p>Esta seção ainda está em desenvolvimento.</p>
-    </section>
   );
 }

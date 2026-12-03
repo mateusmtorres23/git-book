@@ -3,6 +3,7 @@ import type { ApiAutenticada } from '../../api/apiAutenticada';
 export type Obra = {
   idLivro: string;
   idDono: string;
+  versao?: string;
 } & DadosObra;
 
 export type DadosObra = { nomeLivro: string; descricao: string | null };

@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { useAuth } from '../features/auth/AuthProvider';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
+import { DeadlinesPage } from '../features/deadlines/pages/DeadlinesPage';
+import { EditorPage } from '../features/editor/pages/EditorPage';
+import { HistoryPage } from '../features/history/pages/HistoryPage';
 import { AreaObraPage } from '../features/obras/AreaObraPage';
 import { NovaObraPage } from '../features/obras/NovaObraPage';
 import { HomePage } from '../pages/HomePage';
@@ -53,6 +56,11 @@ export function App() {
       void recuperarSessao();
     }
   }, [caminho, rotaProtegida, verificacao.tipo, recuperarSessao]);
+
+  const navegarPara = useCallback((destino: string) => {
+    window.history.pushState(null, '', destino);
+    definirNavegacao(lerNavegacao());
+  }, []);
 
   function seguirLink(evento: MouseEvent<HTMLAnchorElement>) {
     if (evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) {
@@ -112,6 +120,18 @@ export function App() {
     }
     const rota = lerRotaObra(caminho, busca);
     if (rota) {
+      const { idLivro, secao } = rota;
+      const branch = new URLSearchParams(busca).get('branch')?.toLowerCase() ?? null;
+      switch (secao) {
+        case 'editor':
+          return <EditorPage key={`${idLivro}/${branch ?? ''}`} idLivro={idLivro}
+            branchInicial={branch} aoNavegar={navegarPara} />;
+        case 'historico':
+          return <HistoryPage key={`${idLivro}/${branch ?? ''}`} idLivro={idLivro}
+            branchInicial={branch} aoNavegar={navegarPara} />;
+        case 'prazos':
+          return <DeadlinesPage key={idLivro} idLivro={idLivro} aoNavegar={navegarPara} />;
+      }
       return <AreaObraPage key={rota.idLivro} rota={rota} seguirLink={seguirLink}
         aoAbrirPullRequest={(idPullRequest) => continuarNoDestino(caminhoPullRequest(rota.idLivro, idPullRequest))} />;
     }

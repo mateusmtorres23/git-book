@@ -4,11 +4,9 @@ As implementações seguem as interfaces criadas para essas quatro entidades. Li
 
 ## Retornos
 
-Nos services de livro, capítulo e sugestão, operações recusadas por dados inválidos, recurso inexistente ou falta de permissão retornam `null`. Uma lista vazia significa consulta autorizada sem resultados. Os novos métodos não lançam exceções de negócio nem usam `try/catch`.
+Nos services de usuário, livro, capítulo e sugestão, operações recusadas por dados inválidos, recurso inexistente, conflito ou falta de permissão lançam exceções de negócio (`IllegalArgumentException`, `RecursoNaoEncontradoException`, `ConflitoNegocioException`, `ConflitoVersionamentoException`, `AccessDeniedException`), traduzidas para `ProblemDetail` (RFC 7807) pelo `ApiExceptionHandler`. Uma lista vazia significa consulta autorizada sem resultados.
 
-As permissões são verificadas com `if`s dentro de cada método, consultando usuário, dono e colaboração nos repositories. Esses três services não dependem de `AcessoLivroService`.
-
-Falhas de infraestrutura continuam sendo tratadas pelo Spring e pelo banco. Não são convertidas em sucesso ou em lista vazia. A reconstrução de versões reutiliza o componente existente, que verifica a integridade do histórico.
+A reconstrução de versões reutiliza o `VersionamentoService`, que verifica a integridade do histórico.
 
 ## Usuário
 

@@ -1,7 +1,8 @@
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export const caminhoNovaObra = '/obras/nova';
-export type SecaoObra = 'editor' | 'historico' | 'colaboradores' | 'pull-requests';
+export type SecaoObra = 'editor' | 'historico' | 'prazos' | 'colaboradores' | 'pull-requests';
+export type AbaObra = 'editor' | 'history' | 'deadlines';
 
 export type RotaObra =
   | { secao: 'obra' | SecaoObra; idLivro: string }
@@ -11,6 +12,19 @@ export type RotaObra =
 export function caminhoObra(idLivro: string, secao?: SecaoObra) {
   const base = `/obras/${encodeURIComponent(idLivro)}`;
   return secao ? `${base}/${secao}` : base;
+}
+
+function rotaComBranch(idLivro: string, secao: 'editor' | 'historico', idBranch?: string | null) {
+  const base = caminhoObra(idLivro, secao);
+  return idBranch ? `${base}?${new URLSearchParams({ branch: idBranch })}` : base;
+}
+
+export function rotaEditor(idLivro: string, idBranch?: string | null) {
+  return rotaComBranch(idLivro, 'editor', idBranch);
+}
+
+export function rotaHistorico(idLivro: string, idBranch?: string | null) {
+  return rotaComBranch(idLivro, 'historico', idBranch);
 }
 
 export function caminhoNovoPullRequest(idLivro: string, idBranchOrigem?: string) {
@@ -23,7 +37,20 @@ export function caminhoPullRequest(idLivro: string, idPullRequest: string) {
 }
 
 export function lerRotaObra(caminho: string, busca: string): RotaObra | null {
-  const rota = /^\/obras\/([^/]+)(?:\/(editor|historico|colaboradores|pull-requests)(?:\/([^/]+))?)?\/?$/.exec(caminho);
+  const legado = /^\/books\/([^/]+)\/(editor|history|deadlines|merges)\/?$/.exec(caminho);
+  if (legado && uuid.test(legado[1])) {
+    const idLivro = legado[1].toLowerCase();
+    const origem = new URLSearchParams(busca).get('branch');
+    if (legado[2] === 'merges' && origem && uuid.test(origem)) {
+      return { secao: 'novoPullRequest', idLivro, idBranchOrigem: origem.toLowerCase() };
+    }
+    const secoes: Record<string, SecaoObra> = {
+      editor: 'editor', history: 'historico', deadlines: 'prazos', merges: 'pull-requests',
+    };
+    return { secao: secoes[legado[2]], idLivro };
+  }
+
+  const rota = /^\/obras\/([^/]+)(?:\/(editor|historico|prazos|colaboradores|pull-requests)(?:\/([^/]+))?)?\/?$/.exec(caminho);
   if (!rota || !uuid.test(rota[1])) return null;
 
   const idLivro = rota[1].toLowerCase();
@@ -46,7 +73,8 @@ export function destinoDepoisDoLogin(destino: unknown) {
   const base = 'https://gitbook.invalid';
   try {
     const url = new URL(destino, base);
-    if (url.origin === base && (url.pathname === '/' || url.pathname.startsWith('/obras/'))) {
+    if (url.origin === base && (url.pathname === '/' || url.pathname.startsWith('/obras/')
+      || lerRotaObra(url.pathname, url.search))) {
       return url.pathname + url.search + url.hash;
     }
   } catch {

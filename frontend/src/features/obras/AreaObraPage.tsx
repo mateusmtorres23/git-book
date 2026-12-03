@@ -8,7 +8,7 @@ import { ColaboradoresObra } from '../colaboradores/ColaboradoresObra';
 import { AberturaPullRequest } from '../pull-requests/AberturaPullRequest';
 import { DetalhePullRequest } from '../pull-requests/DetalhePullRequest';
 import { ListaPullRequests } from '../pull-requests/ListaPullRequests';
-import { NavegacaoObra, SecaoEmPreparacao } from './NavegacaoObra';
+import { NavegacaoObra } from './NavegacaoObra';
 import { ResumoObra } from './ResumoObra';
 import { carregarAreaDaObra } from './obras.api';
 import type { AreaObra, Obra, PapelObra } from './obras.api';
@@ -99,7 +99,6 @@ export function AreaObraPage({ rota, seguirLink, aoAbrirPullRequest }: {
                 <DetalhePullRequest key={rota.idPullRequest} idLivro={idLivro}
                   idPullRequest={rota.idPullRequest} idUsuario={idUsuario} papel={estado.area.papel} />
               )}
-              {(rota.secao === 'editor' || rota.secao === 'historico') && <SecaoEmPreparacao secao={rota.secao} />}
             </>
           )}
         </>

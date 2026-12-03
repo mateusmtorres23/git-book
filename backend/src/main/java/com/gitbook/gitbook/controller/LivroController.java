@@ -3,6 +3,7 @@ package com.gitbook.gitbook.controller;
 import com.gitbook.gitbook.controller.support.UsuarioAutenticadoResolver;
 import com.gitbook.gitbook.dtos.livro.LivroRequestDTO;
 import com.gitbook.gitbook.dtos.livro.LivroResponseDTO;
+import com.gitbook.gitbook.dtos.livro.ParticipanteLivroResponseDTO;
 import com.gitbook.gitbook.service.LivroService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -50,6 +51,13 @@ public class LivroController {
         UUID idUsuario = usuarioAutenticado.resolver(autenticacao);
         LivroResponseDTO livro = livroService.atualizarLivro(idLivro, dados, idUsuario);
         return ResponseEntity.ok(livro);
+    }
+
+    @GetMapping("/{idLivro}/participants")
+    public ResponseEntity<List<ParticipanteLivroResponseDTO>> listarParticipantes(@PathVariable UUID idLivro,
+            Authentication autenticacao) {
+        UUID idUsuario = usuarioAutenticado.resolver(autenticacao);
+        return ResponseEntity.ok(livroService.listarParticipantes(idLivro, idUsuario));
     }
 }
 

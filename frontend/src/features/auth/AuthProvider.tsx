@@ -17,6 +17,7 @@ type EstadoAuth = {
   verificacao: VerificacaoSessao;
   iniciarSessao: (sessao: SessaoAutenticada) => void;
   recuperarSessao: () => Promise<void>;
+  obterTokenValido: (tokenRecusado?: string) => Promise<string | null>;
   encerrarSessao: () => Promise<ResultadoLogout>;
   api: ApiAutenticada;
 };
@@ -36,11 +37,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     definirVerificacao({ tipo: 'autenticado', sessao });
   }, []);
 
-  const recuperar = useCallback((emSegundoPlano: boolean): Promise<SessaoAutenticada | null> => {
+  const recuperar = useCallback((emSegundoPlano: boolean, tokenRecusado?: string): Promise<SessaoAutenticada | null> => {
     const sessao = sessaoAtual.current;
     if (logoutEmAndamento.current || (emSegundoPlano && !sessao)) return Promise.resolve(null);
 
-    if (sessao && Date.parse(sessao.expiraEm) > Date.now()) {
+    if (sessao && tokenRecusado && tokenRecusado !== sessao.token) {
+      const idUsuario = lerIdUsuario(tokenRecusado);
+      if (!idUsuario || idUsuario !== lerIdUsuario(sessao.token)) return Promise.resolve(null);
+    }
+
+    if (sessao && sessao.token !== tokenRecusado && Date.parse(sessao.expiraEm) > Date.now()) {
       return Promise.resolve(sessao);
     }
 
@@ -81,9 +87,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const recuperarSessao = useCallback(async () => {
     await recuperar(false);
   }, [recuperar]);
+  const obterTokenValido = useCallback(async (tokenRecusado?: string) => (
+    (await recuperar(true, tokenRecusado))?.token ?? null
+  ), [recuperar]);
   const api = useMemo(
-    () => criarApiAutenticada(async () => (await recuperar(true))?.token ?? null),
-    [recuperar],
+    () => criarApiAutenticada(obterTokenValido),
+    [obterTokenValido],
   );
 
   const encerrarSessao = useCallback((): Promise<ResultadoLogout> => {
@@ -112,7 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sessao = verificacao.tipo === 'autenticado' ? verificacao.sessao : null;
 
   return (
-    <AuthContext.Provider value={{ sessao, verificacao, iniciarSessao, recuperarSessao, encerrarSessao, api }}>
+    <AuthContext.Provider value={{ sessao, verificacao, iniciarSessao, recuperarSessao,
+      obterTokenValido, encerrarSessao, api }}>
       {children}
     </AuthContext.Provider>
   );

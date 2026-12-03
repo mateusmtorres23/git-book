@@ -31,7 +31,13 @@ function ListaObras({ obras, aoAbrirObra }: AbrirObra & { obras: Obra[] }) {
           {filtradas.map((obra) => (
             <li key={obra.idLivro}>
               <h3><a href={caminhoObra(obra.idLivro)} onClick={aoAbrirObra}>{obra.nomeLivro}</a></h3>
+              {obra.versao && <span className="badge badge-info">v{obra.versao}</span>}
               {obra.descricao?.trim() && <p>{obra.descricao}</p>}
+              <div className="actions-row">
+                <a href={caminhoObra(obra.idLivro, 'editor')} onClick={aoAbrirObra}>Editor</a>
+                <a href={caminhoObra(obra.idLivro, 'historico')} onClick={aoAbrirObra}>Histórico</a>
+                <a href={caminhoObra(obra.idLivro, 'prazos')} onClick={aoAbrirObra}>Prazos</a>
+              </div>
             </li>
           ))}
         </ul>
