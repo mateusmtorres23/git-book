@@ -5,25 +5,35 @@ export type SecaoObra = 'editor' | 'historico' | 'colaboradores' | 'pull-request
 
 export type RotaObra =
   | { secao: 'obra' | SecaoObra; idLivro: string }
-  | { secao: 'novoPullRequest'; idLivro: string; idBranchOrigem: string | null };
+  | { secao: 'novoPullRequest'; idLivro: string; idBranchOrigem: string | null }
+  | { secao: 'pullRequest'; idLivro: string; idPullRequest: string };
 
 export function caminhoObra(idLivro: string, secao?: SecaoObra) {
   const base = `/obras/${encodeURIComponent(idLivro)}`;
   return secao ? `${base}/${secao}` : base;
 }
 
-export function caminhoNovoPullRequest(idLivro: string, idBranchOrigem: string) {
-  const parametros = new URLSearchParams({ idBranchOrigem });
-  return `${caminhoObra(idLivro)}/pull-requests/novo?${parametros}`;
+export function caminhoNovoPullRequest(idLivro: string, idBranchOrigem?: string) {
+  const base = `${caminhoObra(idLivro, 'pull-requests')}/novo`;
+  return idBranchOrigem ? `${base}?${new URLSearchParams({ idBranchOrigem })}` : base;
+}
+
+export function caminhoPullRequest(idLivro: string, idPullRequest: string) {
+  return `${caminhoObra(idLivro, 'pull-requests')}/${encodeURIComponent(idPullRequest)}`;
 }
 
 export function lerRotaObra(caminho: string, busca: string): RotaObra | null {
-  const rota = /^\/obras\/([^/]+)(?:\/(editor|historico|colaboradores|pull-requests(?:\/novo)?))?\/?$/.exec(caminho);
+  const rota = /^\/obras\/([^/]+)(?:\/(editor|historico|colaboradores|pull-requests)(?:\/([^/]+))?)?\/?$/.exec(caminho);
   if (!rota || !uuid.test(rota[1])) return null;
 
   const idLivro = rota[1].toLowerCase();
-  const secao = rota[2] as SecaoObra | 'pull-requests/novo' | undefined;
-  if (secao !== 'pull-requests/novo') return { secao: secao ?? 'obra', idLivro };
+  const secao = rota[2] as SecaoObra | undefined;
+  const proposta = rota[3];
+  if (!proposta) return { secao: secao ?? 'obra', idLivro };
+  if (secao !== 'pull-requests') return null;
+  if (proposta !== 'novo') {
+    return uuid.test(proposta) ? { secao: 'pullRequest', idLivro, idPullRequest: proposta.toLowerCase() } : null;
+  }
 
   const origem = new URLSearchParams(busca).get('idBranchOrigem');
   const idBranchOrigem = origem && uuid.test(origem) ? origem.toLowerCase() : null;

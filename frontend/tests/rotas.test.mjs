@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { caminhoNovaObra, caminhoNovoPullRequest, caminhoObra, destinoDepoisDoLogin, lerRotaObra } from '../src/app/rotas.ts';
+import { caminhoNovaObra, caminhoNovoPullRequest, caminhoObra, caminhoPullRequest, destinoDepoisDoLogin, lerRotaObra } from '../src/app/rotas.ts';
 
 const livro = '11111111-1111-1111-1111-111111111111';
 const branch = '22222222-2222-2222-2222-222222222222';
@@ -26,6 +26,17 @@ test('as áreas da obra têm caminhos protegidos próprios', () => {
     assert.equal(caminhoObra(livro, secao), `/obras/${livro}/${secao}`);
     assert.deepEqual(lerRotaObra(caminhoObra(livro, secao), ''), { idLivro: livro, secao });
   }
+});
+
+test('reconhece a abertura sem origem pré-selecionada e o detalhe de uma proposta', () => {
+  assert.equal(caminhoNovoPullRequest(livro), `/obras/${livro}/pull-requests/novo`);
+  assert.deepEqual(lerRotaObra(caminhoNovoPullRequest(livro), ''), {
+    secao: 'novoPullRequest', idLivro: livro, idBranchOrigem: null,
+  });
+  assert.deepEqual(lerRotaObra(caminhoPullRequest(livro, branch), ''), {
+    secao: 'pullRequest', idLivro: livro, idPullRequest: branch,
+  });
+  assert.equal(lerRotaObra(`/obras/${livro}/pull-requests/invalido`, ''), null);
 });
 
 test('descarta retornos externos, públicos ou para a API', () => {

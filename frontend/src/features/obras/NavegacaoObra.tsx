@@ -9,6 +9,7 @@ const titulos: Record<RotaObra['secao'], string> = {
   colaboradores: 'Colaboradores',
   'pull-requests': 'Pull requests',
   novoPullRequest: 'Abrir pull request',
+  pullRequest: 'Detalhe do pull request',
 };
 
 const secoes: SecaoObra[] = ['editor', 'historico', 'pull-requests', 'colaboradores'];
