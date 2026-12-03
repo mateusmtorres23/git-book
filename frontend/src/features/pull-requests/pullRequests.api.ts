@@ -1,0 +1,56 @@
+import type { ApiAutenticada } from '../../api/apiAutenticada';
+import type { PapelObra } from '../obras/obras.api';
+
+export type Branch = {
+  idBranch: string;
+  idLivro: string;
+  idAutor: string;
+  nome: string;
+  main: boolean;
+  idCommitAtual: string | null;
+};
+
+export type DadosPullRequest = {
+  idBranchOrigem: string;
+  idBranchDestino: string;
+  titulo: string;
+  descricao: string | null;
+};
+
+export type PullRequest = DadosPullRequest & {
+  idPullRequest: string;
+  status: 'ABERTA' | 'REJEITADA' | 'MERGEADA';
+};
+
+export function listarBranchesDaObra(api: ApiAutenticada, idLivro: string, signal: AbortSignal) {
+  return api<Branch[]>(`/api/books/${encodeURIComponent(idLivro)}/branches`, { signal });
+}
+
+export function opcoesDeAbertura(branches: Branch[], idLivro: string, idUsuario: string, papel: PapelObra) {
+  const daObra = branches.filter((branch) => branch.idLivro === idLivro);
+  const destino = daObra.find((branch) => branch.main) ?? null;
+  const origens = daObra.filter((branch) => !branch.main && branch.idCommitAtual !== null
+    && (papel === 'GESTOR' || (papel === 'ESCRITOR' && branch.idAutor === idUsuario)));
+  return { destino, origens };
+}
+
+export function criarPullRequest(api: ApiAutenticada, dados: DadosPullRequest, signal: AbortSignal) {
+  return api<PullRequest>('/api/pull-requests', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dados),
+    signal,
+  });
+}
+
+export async function consultarDetalhePullRequest(
+  api: ApiAutenticada, idLivro: string, idPullRequest: string, signal: AbortSignal,
+) {
+  const [proposta, branches] = await Promise.all([
+    api<PullRequest>(`/api/pull-requests/${encodeURIComponent(idPullRequest)}`, { signal }),
+    listarBranchesDaObra(api, idLivro, signal),
+  ]);
+  const origem = branches.find((branch) => branch.idLivro === idLivro && branch.idBranch === proposta.idBranchOrigem);
+  const destino = branches.find((branch) => branch.idLivro === idLivro && branch.idBranch === proposta.idBranchDestino);
+  return origem && destino ? { proposta, origem, destino } : null;
+}
