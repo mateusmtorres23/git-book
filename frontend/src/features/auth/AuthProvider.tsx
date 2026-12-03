@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { criarApiAutenticada } from '../../api/apiAutenticada';
+import { criarApiAutenticada, ErroApi } from '../../api/apiAutenticada';
 import type { ApiAutenticada } from '../../api/apiAutenticada';
 import { renovarSessao, sair } from './auth.api';
 import type { ResultadoLogout, SessaoAutenticada } from './auth.api';
@@ -28,6 +28,7 @@ const AuthContext = createContext<EstadoAuth | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [verificacao, definirVerificacao] = useState<VerificacaoSessao>({ tipo: 'verificando' });
   const sessaoAtual = useRef<SessaoAutenticada | null>(null);
+  const tokenAtualRecusado = useRef(false);
   const versaoSessao = useRef(0);
   const renovacaoEmAndamento = useRef<{
     versao: number;
@@ -38,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const iniciarSessao = useCallback((sessao: SessaoAutenticada) => {
     versaoSessao.current += 1;
     sessaoAtual.current = sessao;
+    tokenAtualRecusado.current = false;
     definirVerificacao({ tipo: 'autenticado', sessao });
   }, []);
 
@@ -57,12 +59,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const idUsuario = lerIdUsuario(tokenRecusado);
       if (!idUsuario || idUsuario !== lerIdUsuario(sessao.token)) return Promise.resolve(null);
     }
+    if (sessao && tokenRecusado === sessao.token) tokenAtualRecusado.current = true;
 
     const versao = versaoSessao.current;
     const emAndamento = renovacaoEmAndamento.current;
     if (emAndamento?.versao === versao) return emAndamento.promessa;
 
-    if (sessao && sessao.token !== tokenRecusado && Date.parse(sessao.expiraEm) > Date.now()) {
+    if (sessao && !tokenAtualRecusado.current && Date.parse(sessao.expiraEm) > Date.now()) {
       return Promise.resolve(sessao);
     }
 
@@ -77,6 +80,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           iniciarSessao(resultado.sessao);
           return resultado.sessao;
         }
+      }
+
+      if (resultado.tipo === 'falhaComunicacao' && emSegundoPlano) {
+        throw new ErroApi(0, resultado.mensagem);
       }
 
       sessaoAtual.current = null;
@@ -108,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (logoutEmAndamento.current) return logoutEmAndamento.current;
 
     const logout = (async () => {
-      await renovacaoEmAndamento.current?.promessa;
+      await renovacaoEmAndamento.current?.promessa.catch(() => null);
       const versao = versaoSessao.current;
       const resultado = await sair();
 
