@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gitbook}
+      POSTGRES_USER: ${POSTGRES_USER:-gitbook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-gitbook}
+      POSTGRES_USER: ${POSTGRES_USER:-gitbook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      GITBOOK_JWT_EMISSOR: ${GITBOOK_JWT_EMISSOR:-gitbook-local}
+      GITBOOK_JWT_AUDIENCIA: ${GITBOOK_JWT_AUDIENCIA:-gitbook}
+      GITBOOK_JWT_CHAVE_PUBLICA: /run/secrets/jwt_public_key
+      GITBOOK_JWT_CHAVE_PRIVADA: /run/secrets/jwt_private_key
+    secrets:
+      - source: jwt_public_key
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+      - source: jwt_private_key
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/api/auth/csrf"]
+      start_period: 20s
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:80"
+
+volumes:
+  postgres_data:
+
+secrets:
+  jwt_public_key:
+    environment: GITBOOK_JWT_CHAVE_PUBLICA_PEM
+  jwt_private_key:
+    environment: GITBOOK_JWT_CHAVE_PRIVADA_PEM

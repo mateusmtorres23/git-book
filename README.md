@@ -438,7 +438,7 @@ gitbook/
 ├── backend/             # Spring Boot, Maven, configurações e Dockerfile
 ├── frontend/            # SPA React + TypeScript, Nginx e Dockerfile
 ├── docs/                # Requisitos, decisões, SQL de referência e protótipo
-├── docker-compose.yml   # API, SPA e PostgreSQL
+├── compose.yml          # API, SPA e PostgreSQL
 ├── .gitignore
 └── README.md
 ```
@@ -449,15 +449,27 @@ gitbook/
 
 ### Executar os serviços
 
-Na raiz, execute `docker compose up --build`.
+Na primeira execução, use um shell com OpenSSL na raiz do repositório. No Windows, os comandos abaixo podem ser executados no Git Bash.
 
-- SPA: http://localhost:3000
-- API: http://localhost:8080 (rotas protegidas pelo Spring Security)
-- PostgreSQL: localhost:5432, banco `gitbook`
+```bash
+cp .env.example .env
+chave_privada=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048) &&
+chave_publica=$(printf '%s\n' "$chave_privada" | openssl pkey -pubout) &&
+printf "\nGITBOOK_JWT_CHAVE_PRIVADA_PEM='%s'\nGITBOOK_JWT_CHAVE_PUBLICA_PEM='%s'\n" \
+  "$chave_privada" "$chave_publica" >> .env
+unset chave_privada chave_publica
+```
 
-O ambiente local usa usuário e senha `gitbook`; é possível sobrescrevê-los com `POSTGRES_USER` e `POSTGRES_PASSWORD` em `.env`. O volume `postgres_data` preserva os dados. A SPA encaminha `/api/` para o backend pelo Nginx.
+O `.env` fica fora do Git. O Compose lê os PEMs desse arquivo e os disponibiliza apenas ao backend em `/run/secrets/`.
 
-O Flyway executará as migrations em `backend/src/main/resources/db/migration/` quando forem criadas. O SQL em `docs/db/` continua como referência e não é executado automaticamente.
+```bash
+docker compose up -d --build --wait
+docker compose ps
+```
+
+Acesse [http://localhost:3000](http://localhost:3000). O Nginx serve a SPA e encaminha `/api/` para o backend. O PostgreSQL e o backend se comunicam pela rede interna do Compose.
+
+O Flyway aplica as migrações de `backend/src/main/resources/db/migration/` ao iniciar a API. Os scripts em [docs/db](docs/db/) servem de referência. Para parar os serviços, use `docker compose down`. O volume `postgres_data` preserva os dados entre execuções.
 
 
 ## 📋 Pré-requisitos
@@ -496,23 +508,7 @@ git --version
 
 ### Opção 1 — Docker
 
-Caso o projeto possua um `docker-compose.yml`, execute:
-
-```bash
-docker compose up -d
-```
-
-Verifique os containers:
-
-```bash
-docker compose ps
-```
-
-Para visualizar os logs:
-
-```bash
-docker compose logs -f
-```
+Siga as instruções em [Executar os serviços](#executar-os-serviços). Para consultar os logs do banco, use `docker compose logs db`.
 
 ### Opção 2 — PostgreSQL Local
 
@@ -839,25 +835,13 @@ npm test
 
 # 🐳 Docker
 
-O projeto pode ser executado utilizando containers para padronizar o ambiente de desenvolvimento.
+O [Compose local](compose.yml) inicia a API quando o PostgreSQL estiver pronto e inicia o Nginx quando a API responder. Consulte [Executar os serviços](#executar-os-serviços) para preparar e subir o ambiente.
 
-Exemplo:
+### Imagem Docker do frontend
 
-```bash
-docker compose up -d
-```
+O [Dockerfile do frontend](frontend/Dockerfile) usa Node 24 para instalar as dependências com `npm ci` e compilar a SPA com Vite. A imagem final usa Nginx para servir os arquivos de `dist/` na porta 80.
 
-Para interromper os serviços:
-
-```bash
-docker compose down
-```
-
-Para reconstruir as imagens:
-
-```bash
-docker compose up -d --build
-```
+A [configuração do Nginx](frontend/nginx.conf) serve `index.html` para as rotas internas da SPA e encaminha as requisições de `/api/` para `backend:8080`. O navegador acessa a interface e a API pela mesma origem.
 
 ---
 
