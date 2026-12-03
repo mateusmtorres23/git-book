@@ -31,14 +31,9 @@ export function NavegacaoObra({ rota, podeGerenciar, seguirLink }: {
   );
 }
 
-export function SecaoEmPreparacao({ secao, podeGerenciar }: {
-  secao: Exclude<RotaObra['secao'], 'obra'>;
-  podeGerenciar: boolean;
+export function SecaoEmPreparacao({ secao }: {
+  secao: Exclude<RotaObra['secao'], 'obra' | 'colaboradores'>;
 }) {
-  if (secao === 'colaboradores' && !podeGerenciar) {
-    return <p role="alert">A gestão de colaboradores é restrita ao dono da obra.</p>;
-  }
-
   return (
     <section>
       <h2>{titulos[secao]}</h2>

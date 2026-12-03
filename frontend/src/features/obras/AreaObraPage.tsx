@@ -4,6 +4,7 @@ import { ErroApi } from '../../api/apiAutenticada';
 import type { RotaObra } from '../../app/rotas';
 import { useAuth } from '../auth/AuthProvider';
 import { lerIdUsuario } from '../auth/usuarioSessao';
+import { ColaboradoresObra } from '../colaboradores/ColaboradoresObra';
 import { NavegacaoObra, SecaoEmPreparacao } from './NavegacaoObra';
 import { ResumoObra } from './ResumoObra';
 import { carregarAreaDaObra } from './obras.api';
@@ -71,9 +72,14 @@ export function AreaObraPage({ rota, seguirLink }: {
               <h1>{estado.area.obra.nomeLivro}</h1>
               <p>Seu papel: <strong>{nomes[estado.area.papel]}</strong></p>
               <NavegacaoObra rota={rota} podeGerenciar={podeGerenciar} seguirLink={seguirLink} />
-              {rota.secao === 'obra'
-                ? <ResumoObra obra={estado.area.obra} podeGerenciar={podeGerenciar} aoAtualizar={atualizar} />
-                : <SecaoEmPreparacao secao={rota.secao} podeGerenciar={podeGerenciar} />}
+              {rota.secao === 'obra' && (
+                <ResumoObra obra={estado.area.obra} podeGerenciar={podeGerenciar} aoAtualizar={atualizar} />
+              )}
+              {rota.secao === 'colaboradores' && (podeGerenciar
+                ? <ColaboradoresObra idLivro={idLivro} idDono={estado.area.obra.idDono} />
+                : <p role="alert">A gestão de colaboradores é restrita ao dono da obra.</p>)}
+              {rota.secao !== 'obra' && rota.secao !== 'colaboradores'
+                && <SecaoEmPreparacao secao={rota.secao} />}
             </>
           )}
         </>
