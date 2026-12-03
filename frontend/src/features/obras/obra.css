@@ -47,7 +47,9 @@
   background: #faf5ea;
 }
 
-.obra-pagina :is(input, textarea, button), .obra-primario {
+.obra-pagina :is(input, textarea, select, button), .obra-primario {
+  min-inline-size: 0;
+  max-inline-size: 100%;
   min-block-size: 2.75rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--borda);

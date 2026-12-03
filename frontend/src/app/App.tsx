@@ -6,7 +6,7 @@ import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { AreaObraPage } from '../features/obras/AreaObraPage';
 import { NovaObraPage } from '../features/obras/NovaObraPage';
 import { HomePage } from '../pages/HomePage';
-import { caminhoNovaObra, caminhoObra, destinoDepoisDoLogin, lerRotaObra } from './rotas';
+import { caminhoNovaObra, caminhoObra, caminhoPullRequest, destinoDepoisDoLogin, lerRotaObra } from './rotas';
 
 const caminhoCadastro = '/cadastro';
 const caminhoLogin = '/login';
@@ -83,10 +83,10 @@ export function App() {
     definirNavegacao(lerNavegacao());
   }
 
-  function abrirObraCriada(idLivro: string) {
-    if (window.location.pathname !== caminho) return;
+  function continuarNoDestino(destino: string) {
+    if (window.location.pathname !== caminho || window.location.search !== busca) return;
 
-    window.history.replaceState(null, '', caminhoObra(idLivro));
+    window.history.replaceState(null, '', destino);
     definirNavegacao(lerNavegacao());
   }
 
@@ -108,11 +108,12 @@ export function App() {
 
   if (verificacao.tipo === 'autenticado') {
     if (caminho.replace(/\/$/, '') === caminhoNovaObra) {
-      return <NovaObraPage seguirLink={seguirLink} aoCriar={abrirObraCriada} />;
+      return <NovaObraPage seguirLink={seguirLink} aoCriar={(idLivro) => continuarNoDestino(caminhoObra(idLivro))} />;
     }
     const rota = lerRotaObra(caminho, busca);
     if (rota) {
-      return <AreaObraPage key={rota.idLivro} rota={rota} seguirLink={seguirLink} />;
+      return <AreaObraPage key={rota.idLivro} rota={rota} seguirLink={seguirLink}
+        aoAbrirPullRequest={(idPullRequest) => continuarNoDestino(caminhoPullRequest(rota.idLivro, idPullRequest))} />;
     }
     return <HomePage aoAbrirObra={seguirLink} />;
   }

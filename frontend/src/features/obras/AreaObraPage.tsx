@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { MouseEventHandler } from 'react';
 import { ErroApi } from '../../api/apiAutenticada';
+import { caminhoNovoPullRequest } from '../../app/rotas';
 import type { RotaObra } from '../../app/rotas';
 import { useAuth } from '../auth/AuthProvider';
 import { lerIdUsuario } from '../auth/usuarioSessao';
 import { ColaboradoresObra } from '../colaboradores/ColaboradoresObra';
+import { AberturaPullRequest } from '../pull-requests/AberturaPullRequest';
+import { DetalhePullRequest } from '../pull-requests/DetalhePullRequest';
 import { NavegacaoObra, SecaoEmPreparacao } from './NavegacaoObra';
 import { ResumoObra } from './ResumoObra';
 import { carregarAreaDaObra } from './obras.api';
@@ -19,9 +22,10 @@ type Estado =
   | { tipo: 'pronto'; area: AreaObra }
   | { tipo: 'erro'; mensagem: string; podeRepetir: boolean };
 
-export function AreaObraPage({ rota, seguirLink }: {
+export function AreaObraPage({ rota, seguirLink, aoAbrirPullRequest }: {
   rota: RotaObra;
   seguirLink: MouseEventHandler<HTMLAnchorElement>;
+  aoAbrirPullRequest: (idPullRequest: string) => void;
 }) {
   const { api, sessao } = useAuth();
   const idUsuario = sessao && lerIdUsuario(sessao.token);
@@ -52,6 +56,7 @@ export function AreaObraPage({ rota, seguirLink }: {
   }
 
   const podeGerenciar = estado.tipo === 'pronto' && estado.area.papel === 'GESTOR';
+  const podeAbrirPullRequest = podeGerenciar || (estado.tipo === 'pronto' && estado.area.papel === 'ESCRITOR');
   return (
     <main className="obra-pagina">
       <a href="/" onClick={seguirLink}>Minhas obras</a>
@@ -78,8 +83,24 @@ export function AreaObraPage({ rota, seguirLink }: {
               {rota.secao === 'colaboradores' && (podeGerenciar
                 ? <ColaboradoresObra idLivro={idLivro} idDono={estado.area.obra.idDono} />
                 : <p role="alert">A gestão de colaboradores é restrita ao dono da obra.</p>)}
-              {rota.secao !== 'obra' && rota.secao !== 'colaboradores'
-                && <SecaoEmPreparacao secao={rota.secao} />}
+              {rota.secao === 'pull-requests' && (
+                <section>
+                  <h2>Pull requests</h2>
+                  {podeAbrirPullRequest && <a className="obra-primario"
+                    href={caminhoNovoPullRequest(idLivro)} onClick={seguirLink}>Abrir pull request</a>}
+                </section>
+              )}
+              {rota.secao === 'novoPullRequest' && (
+                <section>
+                  <h2>Abrir pull request</h2>
+                  {podeAbrirPullRequest ? (
+                    <AberturaPullRequest key={rota.idBranchOrigem ?? ''} idLivro={idLivro}
+                      idUsuario={idUsuario} papel={estado.area.papel} idBranchOrigem={rota.idBranchOrigem} aoAbrir={aoAbrirPullRequest} />
+                  ) : <p role="alert">Seu papel nesta obra não permite abrir pull requests.</p>}
+                </section>
+              )}
+              {rota.secao === 'pullRequest' && <DetalhePullRequest idLivro={idLivro} idPullRequest={rota.idPullRequest} />}
+              {(rota.secao === 'editor' || rota.secao === 'historico') && <SecaoEmPreparacao secao={rota.secao} />}
             </>
           )}
         </>
