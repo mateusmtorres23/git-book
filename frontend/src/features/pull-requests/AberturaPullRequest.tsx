@@ -24,11 +24,18 @@ export function AberturaPullRequest({ idLivro, idUsuario, papel, idBranchOrigem,
     </>;
   }
 
-  const { origens, destino } = opcoesDeAbertura(estado.dados, idLivro, idUsuario, papel);
+  const { origens, destino, indicadaSemCommitProprio } =
+    opcoesDeAbertura(estado.dados, idLivro, idUsuario, papel, idBranchOrigem);
   if (!destino) return <p role="alert">A obra não tem uma branch main disponível.</p>;
+  const aviso = indicadaSemCommitProprio
+    ? 'Salve um commit com alterações nesta branch antes de abrir o pull request.' : null;
   if (!origens.length) {
-    return <p role="status">Registre um commit em uma branch de trabalho para abrir um pull request.</p>;
+    return <p role="status">{aviso ?? 'Salve um commit com alterações em uma branch de trabalho para abrir um pull request.'}</p>;
   }
 
-  return <FormularioPullRequest origens={origens} destino={destino} idBranchOrigem={idBranchOrigem} aoAbrir={aoAbrir} />;
+  return <>
+    {aviso && <p role="status">{aviso}</p>}
+    <FormularioPullRequest origens={origens} destino={destino}
+      idBranchOrigem={indicadaSemCommitProprio ? null : idBranchOrigem} aoAbrir={aoAbrir} />
+  </>;
 }

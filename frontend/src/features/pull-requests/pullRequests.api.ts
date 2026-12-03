@@ -8,6 +8,7 @@ export type Branch = {
   nome: string;
   main: boolean;
   idCommitAtual: string | null;
+  idCommitOrigem: string | null;
 };
 
 export type DadosPullRequest = {
@@ -45,12 +46,23 @@ export function listarBranchesDaObra(api: ApiAutenticada, idLivro: string, signa
   return api<Branch[]>(`/api/books/${encodeURIComponent(idLivro)}/branches`, { signal });
 }
 
-export function opcoesDeAbertura(branches: Branch[], idLivro: string, idUsuario: string, papel: PapelObra) {
+function temCommitProprio(branch: Branch) {
+  return branch.idCommitAtual !== null && branch.idCommitAtual !== branch.idCommitOrigem;
+}
+
+export function opcoesDeAbertura(
+  branches: Branch[], idLivro: string, idUsuario: string, papel: PapelObra, idBranchOrigem?: string | null,
+) {
   const daObra = branches.filter((branch) => branch.idLivro === idLivro);
   const destino = daObra.find((branch) => branch.main) ?? null;
-  const origens = daObra.filter((branch) => !branch.main && branch.idCommitAtual !== null
+  const autorizadas = daObra.filter((branch) => !branch.main
     && (papel === 'GESTOR' || (papel === 'ESCRITOR' && branch.idAutor === idUsuario)));
-  return { destino, origens };
+  const indicada = autorizadas.find((branch) => branch.idBranch === idBranchOrigem);
+  return {
+    destino,
+    origens: autorizadas.filter(temCommitProprio),
+    indicadaSemCommitProprio: indicada !== undefined && !temCommitProprio(indicada),
+  };
 }
 
 export function criarPullRequest(api: ApiAutenticada, dados: DadosPullRequest, signal: AbortSignal) {

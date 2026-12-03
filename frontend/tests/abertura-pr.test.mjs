@@ -3,9 +3,10 @@ import test from 'node:test';
 import { consultarDetalhePullRequest, criarPullRequest, opcoesDeAbertura } from '../src/features/pull-requests/pullRequests.api.ts';
 
 const branch = (idBranch, idAutor, dados = {}) => ({
-  idBranch, idAutor, nome: idBranch, idLivro: 'obra', main: false, idCommitAtual: 'commit', ...dados,
+  idBranch, idAutor, nome: idBranch, idLivro: 'obra', main: false,
+  idCommitAtual: 'commit', idCommitOrigem: null, ...dados,
 });
-const main = branch('main', 'gestor', { main: true });
+const main = branch('main', 'gestor', { main: true, idCommitAtual: 'main-atual' });
 const minha = branch('trabalho', 'escritor');
 const alheia = branch('alheia', 'colega');
 const outras = [branch('sem-commit', 'escritor', { idCommitAtual: null }), branch('externa', 'escritor', { idLivro: 'outra' })];
@@ -13,9 +14,33 @@ const { signal } = new AbortController();
 
 test('encontra a main da obra e limita as origens pelo papel e pelos commits', () => {
   const branches = [...outras, main, minha, alheia];
-  assert.deepEqual(opcoesDeAbertura(branches, 'obra', 'escritor', 'ESCRITOR'), { destino: main, origens: [minha] });
-  assert.deepEqual(opcoesDeAbertura(branches, 'obra', 'gestor', 'GESTOR'), { destino: main, origens: [minha, alheia] });
-  assert.deepEqual(opcoesDeAbertura(branches, 'obra', 'revisor', 'REVISOR'), { destino: main, origens: [] });
+  assert.deepEqual(opcoesDeAbertura(branches, 'obra', 'escritor', 'ESCRITOR').origens, [minha]);
+  assert.deepEqual(opcoesDeAbertura(branches, 'obra', 'gestor', 'GESTOR').origens, [minha, alheia]);
+  assert.deepEqual(opcoesDeAbertura(branches, 'obra', 'revisor', 'REVISOR').origens, []);
+  assert.equal(opcoesDeAbertura(branches, 'obra', 'gestor', 'GESTOR').destino, main);
+});
+
+test('esconde branches que só herdaram commits e as libera após o primeiro commit próprio', () => {
+  const herdada = branch('herdada', 'escritor', { idCommitOrigem: 'antigo', idCommitAtual: 'antigo' });
+  const herdadaDaPonta = branch('recente', 'escritor', {
+    idCommitOrigem: main.idCommitAtual, idCommitAtual: main.idCommitAtual,
+  });
+  const salva = { ...herdada, idCommitAtual: 'novo' };
+  const listar = (selecionada) => opcoesDeAbertura([main, selecionada, herdadaDaPonta], 'obra', 'escritor', 'ESCRITOR');
+  assert.deepEqual(listar(herdada).origens, []);
+  assert.deepEqual(listar(salva).origens, [salva]);
+});
+
+test('identifica a origem indicada sem commit próprio somente quando ela está autorizada', () => {
+  const herdada = branch('herdada', 'escritor', { idCommitOrigem: 'antigo', idCommitAtual: 'antigo' });
+  const [vazia] = outras;
+  const branches = [main, minha, herdada, vazia];
+  for (const indicada of [herdada, vazia]) {
+    assert.equal(opcoesDeAbertura(branches, 'obra', 'escritor', 'ESCRITOR', indicada.idBranch).indicadaSemCommitProprio, true);
+  }
+  assert.equal(opcoesDeAbertura(branches, 'obra', 'gestor', 'GESTOR', herdada.idBranch).indicadaSemCommitProprio, true);
+  assert.equal(opcoesDeAbertura(branches, 'obra', 'colega', 'ESCRITOR', herdada.idBranch).indicadaSemCommitProprio, false);
+  assert.equal(opcoesDeAbertura(branches, 'obra', 'escritor', 'ESCRITOR', minha.idBranch).indicadaSemCommitProprio, false);
 });
 
 test('envia somente as branches e os dados do formulário à API de abertura', async () => {
