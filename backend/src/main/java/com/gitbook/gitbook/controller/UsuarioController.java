@@ -27,6 +27,11 @@ public class UsuarioController {
         return ResponseEntity.created(URI.create("/api/users/" + usuario.idUsuario())).body(usuario);
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<UsuarioResponseDTO> buscarPropriaConta(Authentication autenticacao) {
+        return ResponseEntity.ok(usuarioService.buscarPorId(usuarioAutenticado.resolver(autenticacao)));
+    }
+
     @GetMapping("/{idUsuario}")
     public ResponseEntity<UsuarioResponseDTO> buscarPorId(@PathVariable UUID idUsuario,
             Authentication autenticacao) {

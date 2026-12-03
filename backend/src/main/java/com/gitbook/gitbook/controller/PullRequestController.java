@@ -43,6 +43,12 @@ public class PullRequestController {
         return pullRequestService.listarPorLivro(idLivro, status, usuarioAutenticado.resolver(autenticacao));
     }
 
+    @GetMapping("/branches/{idBranch}/pull-requests")
+    public List<PullRequestResponseDTO> listarPorBranchOrigem(@PathVariable UUID idBranch,
+            @RequestParam(required = false) StatusPullRequest status, Authentication autenticacao) {
+        return pullRequestService.listarPorBranchOrigem(idBranch, status, usuarioAutenticado.resolver(autenticacao));
+    }
+
     @GetMapping("/pull-requests/{idPullRequest}/content")
     public VersaoLivroResponseDTO consultarConteudoProposto(@PathVariable UUID idPullRequest,
             Authentication autenticacao) {

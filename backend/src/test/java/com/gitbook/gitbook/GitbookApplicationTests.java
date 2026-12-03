@@ -1,10 +1,9 @@
 package com.gitbook.gitbook;
 
+import com.gitbook.gitbook.config.IntegrationTestBase;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class GitbookApplicationTests {
+class GitbookApplicationTests extends IntegrationTestBase {
 
 	@Test
 	void contextLoads() {

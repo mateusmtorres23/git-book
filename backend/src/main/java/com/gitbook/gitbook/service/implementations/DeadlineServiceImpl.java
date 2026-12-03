@@ -42,7 +42,7 @@ public class DeadlineServiceImpl implements DeadlineService {
     @Transactional(readOnly = true)
     public List<DeadlineResponseDTO> listarPorLivro(UUID idLivro, UUID idSolicitante) {
         acesso.exigirLeitura(acesso.obterLivro(idLivro), idSolicitante);
-        return deadlineRepository.findByLivro_IdLivro(idLivro)
+        return deadlineRepository.findByLivro_IdLivroOrderByDataLimiteAscDataCriacaoAsc(idLivro)
                 .stream()
                 .map(DeadlineResponseDTO::fromEntity)
                 .toList();

@@ -14,6 +14,7 @@ type EstadoAuth = {
   verificacao: VerificacaoSessao;
   iniciarSessao: (sessao: SessaoAutenticada) => void;
   recuperarSessao: () => Promise<void>;
+  obterTokenValido: (forcarRenovacao?: boolean) => Promise<string | null>;
   encerrarSessao: () => Promise<ResultadoLogout>;
 };
 
@@ -95,10 +96,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return logout;
   }, []);
 
+  const obterTokenValido = useCallback(async (forcarRenovacao = false): Promise<string | null> => {
+    const margemMs = 5_000;
+    const sessao = sessaoAtual.current;
+
+    if (!forcarRenovacao && sessao && Date.parse(sessao.expiraEm) > Date.now() + margemMs) {
+      return sessao.token;
+    }
+
+    if (forcarRenovacao) {
+      sessaoAtual.current = null;
+    }
+
+    await recuperarSessao();
+    const atualizada = sessaoAtual.current;
+    if (atualizada && Date.parse(atualizada.expiraEm) > Date.now()) {
+      return atualizada.token;
+    }
+
+    return null;
+  }, [recuperarSessao]);
+
   const sessao = verificacao.tipo === 'autenticado' ? verificacao.sessao : null;
 
   return (
-    <AuthContext.Provider value={{ sessao, verificacao, iniciarSessao, recuperarSessao, encerrarSessao }}>
+    <AuthContext.Provider value={{ sessao, verificacao, iniciarSessao, recuperarSessao, obterTokenValido, encerrarSessao }}>
       {children}
     </AuthContext.Provider>
   );
