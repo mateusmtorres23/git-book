@@ -29,5 +29,13 @@ export function useConsulta<T>(carregar: (signal: AbortSignal) => Promise<T>, me
 
   const estado: Consulta<T> = resultado?.carregar === carregar && resultado.tentativa === tentativa
     ? resultado.estado : { tipo: 'carregando' };
-  return { estado, repetir: () => definirTentativa((atual) => atual + 1) };
+
+  function atualizarDados(atualizar: (dados: T) => T) {
+    definirResultado((atual) => {
+      if (atual?.carregar !== carregar || atual.tentativa !== tentativa || atual.estado.tipo !== 'pronto') return atual;
+      return { ...atual, estado: { tipo: 'pronto', dados: atualizar(atual.estado.dados) } };
+    });
+  }
+
+  return { estado, atualizarDados, repetir: () => definirTentativa((atual) => atual + 1) };
 }

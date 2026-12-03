@@ -5,9 +5,10 @@ import { useAuth } from '../auth/AuthProvider';
 import { executarDecisao } from './decisaoPullRequest.api';
 import type { PedidoDeDecisao, ResultadoDaDecisao } from './decisaoPullRequest.api';
 
-export function DecisaoPullRequest({ idPullRequest, aoDecidir }: {
+export function DecisaoPullRequest({ idPullRequest, aoDecidir, bloqueioAprovacao }: {
   idPullRequest: string;
   aoDecidir: (resultado: ResultadoDaDecisao) => void;
+  bloqueioAprovacao?: string | null;
 }) {
   const { api } = useAuth();
   const { executar, erro, emAndamento } = useMutacao('Não foi possível registrar a decisão.');
@@ -19,6 +20,7 @@ export function DecisaoPullRequest({ idPullRequest, aoDecidir }: {
   const mensagem = invalida ? 'Informe a justificativa da rejeição.' : erro;
 
   function enviar(pedido: PedidoDeDecisao) {
+    if (pedido.tipo === 'aprovar' && bloqueioAprovacao) return;
     void executar((signal) => executarDecisao(api, idPullRequest, pedido, signal), aoDecidir);
   }
 
@@ -42,6 +44,7 @@ export function DecisaoPullRequest({ idPullRequest, aoDecidir }: {
   return (
     <section>
       <h3>Decisão da proposta</h3>
+      {bloqueioAprovacao && <p role="status">{bloqueioAprovacao}</p>}
       {rejeitando ? (
         <form className="obra-form" onSubmit={rejeitar}>
           <fieldset disabled={emAndamento}>
@@ -62,7 +65,7 @@ export function DecisaoPullRequest({ idPullRequest, aoDecidir }: {
         </form>
       ) : (
         <div className="obra-acoes">
-          <button type="button" className="obra-primario" disabled={emAndamento}
+          <button type="button" className="obra-primario" disabled={emAndamento || Boolean(bloqueioAprovacao)}
             onClick={() => enviar({ tipo: 'aprovar' })}>
             {emAndamento ? 'Integrando…' : 'Aprovar e integrar'}
           </button>
