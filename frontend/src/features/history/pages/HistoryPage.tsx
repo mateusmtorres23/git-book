@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookAreaLayout } from '../../books/components/BookAreaLayout';
-import { useBookContext } from '../../books/useBookContext';
+import type { ContextoObra } from '../../books/useBookContext';
 import { useApi } from '../../../shared/api/useApi';
 import { extrairMensagemErro } from '../../../shared/api/http';
+import { lerCacheAba, salvarCacheAba } from '../../../shared/cache/tabDataCache';
+import { FadeSwitch } from '../../../shared/components/MotionBlocks';
+import { StatePanel } from '../../../shared/components/StatePanel';
+import { ThemedSelect } from '../../../shared/components/ThemedSelect';
 import { rotaEditor } from '../../../app/rotas';
 import { listarBranches } from '../../editor/branches.api';
 import type { Branch, VersaoLivro } from '../../editor/branches.api';
@@ -17,6 +20,7 @@ import type { CommitDetalhe, CommitResumo } from '../../editor/commits.api';
 type Props = {
   idLivro: string;
   branchInicial: string | null;
+  contexto: ContextoObra;
   aoNavegar: (caminho: string) => void;
 };
 
@@ -30,21 +34,27 @@ function formatarData(valor: string): string {
   return Number.isNaN(data.getTime()) ? valor : formatadorDataHora.format(data);
 }
 
-export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
-  const contexto = useBookContext(idLivro);
+export function HistoryPage({ idLivro, branchInicial, contexto, aoNavegar }: Props) {
   const api = useApi();
+  const chaveBranches = `branches:${idLivro}`;
+  const filtroInicial = branchInicial ?? 'TODAS';
+  const chaveCommitsInicial = `history:commits:${idLivro}:${filtroInicial}`;
+  const branchesCache = lerCacheAba<Branch[]>(chaveBranches);
+  const commitsCacheInicial = lerCacheAba<CommitResumo[]>(chaveCommitsInicial);
 
-  const [branches, definirBranches] = useState<Branch[]>([]);
+  const [branches, definirBranches] = useState<Branch[]>(branchesCache ?? []);
   const [erroBranches, definirErroBranches] = useState<string | null>(null);
-  const [filtroBranch, definirFiltroBranch] = useState<string>(branchInicial ?? 'TODAS');
+  const [filtroBranch, definirFiltroBranch] = useState<string>(filtroInicial);
   const [buscaTexto, definirBuscaTexto] = useState('');
 
-  const [commits, definirCommits] = useState<CommitResumo[]>([]);
-  const [carregandoCommits, definirCarregandoCommits] = useState(true);
+  const [commits, definirCommits] = useState<CommitResumo[]>(commitsCacheInicial ?? []);
+  const [carregandoCommits, definirCarregandoCommits] = useState(commitsCacheInicial === undefined);
   const [erroCommits, definirErroCommits] = useState<string | null>(null);
   const [tentativaCommits, definirTentativaCommits] = useState(0);
 
-  const [idCommitSelecionado, definirIdCommitSelecionado] = useState<string | null>(null);
+  const [idCommitSelecionado, definirIdCommitSelecionado] = useState<string | null>(
+    commitsCacheInicial?.[0]?.idCommit ?? null,
+  );
   const [carregandoVersao, definirCarregandoVersao] = useState(false);
   const [erroVersao, definirErroVersao] = useState<string | null>(null);
   const [tentativaVersao, definirTentativaVersao] = useState(0);
@@ -70,6 +80,7 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
     listarBranches(api, idLivro, controller.signal)
       .then((lista) => {
         if (controller.signal.aborted) return;
+        salvarCacheAba(chaveBranches, lista);
         definirBranches(lista);
         definirFiltroBranch((atual) => {
           if (atual === 'TODAS') return 'TODAS';
@@ -89,7 +100,14 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
     if (contexto.carregando || contexto.erro) return;
 
     const controller = new AbortController();
-    definirCarregandoCommits(true);
+    const chaveCommits = `history:commits:${idLivro}:${filtroBranch}`;
+    const emCache = lerCacheAba<CommitResumo[]>(chaveCommits);
+    if (emCache !== undefined) {
+      definirCommits(emCache);
+      definirCarregandoCommits(false);
+    } else {
+      definirCarregandoCommits(true);
+    }
     definirErroCommits(null);
 
     const promessa = filtroBranch === 'TODAS'
@@ -99,6 +117,7 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
     promessa
       .then((lista) => {
         if (controller.signal.aborted) return;
+        salvarCacheAba(chaveCommits, lista);
         definirCommits(lista);
         definirIdCommitSelecionado((atual) => {
           if (atual && lista.some((c) => c.idCommit === atual)) {
@@ -109,6 +128,7 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
       })
       .catch((falha: unknown) => {
         if (controller.signal.aborted) return;
+        if (lerCacheAba<CommitResumo[]>(chaveCommits) !== undefined) return;
         definirErroCommits(extrairMensagemErro(falha, 'Não foi possível carregar o histórico de commits.'));
       })
       .finally(() => {
@@ -193,7 +213,7 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
   }
 
   return (
-    <BookAreaLayout idLivro={idLivro} abaAtiva="history" contexto={contexto} aoNavegar={aoNavegar}>
+    <>
       <header className="page-header">
         <div>
           <h1 className="page-title">Histórico de Versões</h1>
@@ -214,21 +234,20 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
       <section className="panel history-filters" aria-label="Filtros do histórico">
         <div className="field history-filter-branch">
           <label htmlFor="filtro-branch-historico">Filtrar por branch</label>
-          <select
+          <ThemedSelect
             id="filtro-branch-historico"
-            className="select"
             value={filtroBranch}
-            onChange={(e) => definirFiltroBranch(e.target.value)}
-          >
-            <option value="TODAS">Todas as branches da obra</option>
-            {branches.map((b) => (
-              <option key={b.idBranch} value={b.idBranch}>
-                {b.main
-                  ? `${b.nome} (oficial)`
-                  : `${b.nome} — ${contexto.obterNomeUsuario(b.idAutor)}`}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: 'TODAS', label: 'Todas as branches da obra' },
+              ...branches.map((b) => ({
+                value: b.idBranch,
+                label: b.nome,
+                hint: b.main ? 'oficial' : contexto.obterNomeUsuario(b.idAutor),
+              })),
+            ]}
+            onChange={definirFiltroBranch}
+            ariaLabel="Filtrar histórico por branch"
+          />
         </div>
 
         <div className="field history-filter-search">
@@ -262,29 +281,36 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
       )}
 
       {/* Conteúdo principal: lista de commits + leitor de versão */}
+      <FadeSwitch
+        chave={carregandoCommits ? 'carregando' : erroCommits ? 'erro' : commits.length === 0 ? 'vazio' : 'pronto'}
+      >
       {carregandoCommits ? (
-        <section className="panel" role="status">
-          <p className="muted-text">Carregando histórico de commits…</p>
-        </section>
+        <StatePanel tipo="loading" mensagem="Carregando histórico de commits…" />
       ) : erroCommits ? (
-        <section className="panel">
-          <div className="alert alert-error" role="alert">{erroCommits}</div>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => definirTentativaCommits((n) => n + 1)}
-          >
-            Tentar novamente
-          </button>
-        </section>
+        <StatePanel
+          tipo="error"
+          titulo="Não foi possível carregar o histórico"
+          mensagem={erroCommits}
+          acao={(
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => definirTentativaCommits((n) => n + 1)}
+            >
+              Tentar novamente
+            </button>
+          )}
+        />
       ) : commits.length === 0 ? (
-        <section className="panel">
-          <p className="muted-text">
-            {filtroBranch === 'TODAS'
+        <StatePanel
+          tipo="empty"
+          titulo="Nenhum commit encontrado"
+          mensagem={
+            filtroBranch === 'TODAS'
               ? 'Ainda não há commits registrados nesta obra.'
-              : 'Esta branch ainda não possui commits registrados.'}
-          </p>
-          <div className="actions-row">
+              : 'Esta branch ainda não possui commits registrados.'
+          }
+          acao={(
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -292,8 +318,8 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
             >
               Abrir Editor
             </button>
-          </div>
-        </section>
+          )}
+        />
       ) : (
         <div className="history-grid">
           {/* Coluna esquerda: lista de commits */}
@@ -314,7 +340,10 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
                   const branchInfo = branchesPorId.get(commit.idBranch);
 
                   return (
-                    <li key={commit.idCommit}>
+                    <li
+                      key={commit.idCommit}
+                      className={selecionado ? 'commit-list-item-active' : undefined}
+                    >
                       <button
                         type="button"
                         className={selecionado ? 'commit-card commit-card-active' : 'commit-card'}
@@ -343,20 +372,28 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
           {/* Coluna direita: leitor da versão selecionada */}
           <section className="panel history-viewer-panel" aria-label="Leitura da versão selecionada">
             {!idCommitSelecionado ? (
-              <p className="muted-text">Selecione um commit à esquerda para consultar seu conteúdo.</p>
+              <StatePanel
+                tipo="empty"
+                compacto
+                mensagem="Selecione um commit à esquerda para consultar seu conteúdo."
+              />
             ) : carregandoVersao ? (
-              <p className="muted-text" role="status">Carregando conteúdo da versão selecionada…</p>
+              <StatePanel tipo="loading" compacto mensagem="Carregando conteúdo da versão selecionada…" />
             ) : erroVersao ? (
-              <div className="panel-inner-stack">
-                <div className="alert alert-error" role="alert">{erroVersao}</div>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => definirTentativaVersao((n) => n + 1)}
-                >
-                  Tentar novamente
-                </button>
-              </div>
+              <StatePanel
+                tipo="error"
+                compacto
+                mensagem={erroVersao}
+                acao={(
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => definirTentativaVersao((n) => n + 1)}
+                  >
+                    Tentar novamente
+                  </button>
+                )}
+              />
             ) : detalheCommit && versaoCommit ? (
               <>
                 <div className="version-header">
@@ -452,7 +489,7 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
                       {capituloAtivo && (
                         <article className="version-reader" role="tabpanel">
                           <h4 className="version-reader-title">
-                            #{capituloAtivo.ordem} — {capituloAtivo.titulo}
+                            #{capituloAtivo.ordem}: {capituloAtivo.titulo}
                           </h4>
                           <div className="version-reader-body">
                             {capituloAtivo.conteudo && capituloAtivo.conteudo.length > 0
@@ -469,6 +506,7 @@ export function HistoryPage({ idLivro, branchInicial, aoNavegar }: Props) {
           </section>
         </div>
       )}
-    </BookAreaLayout>
+      </FadeSwitch>
+    </>
   );
 }

@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookAreaLayout } from '../../books/components/BookAreaLayout';
-import { useBookContext } from '../../books/useBookContext';
+import type { ContextoObra } from '../../books/useBookContext';
 import { useApi } from '../../../shared/api/useApi';
 import { extrairMensagemErro } from '../../../shared/api/http';
+import { lerCacheAba, salvarCacheAba } from '../../../shared/cache/tabDataCache';
+import { ConfirmModal } from '../../../shared/components/ModalDialog';
+import { FadeSwitch, StaggerCard } from '../../../shared/components/MotionBlocks';
+import { StatePanel } from '../../../shared/components/StatePanel';
+import { ThemedSelect } from '../../../shared/components/ThemedSelect';
 import {
   atualizarDeadline,
   atualizarStatusDeadline,
@@ -16,6 +20,7 @@ import type { DadosFormularioDeadline } from '../components/DeadlineModal';
 
 type Props = {
   idLivro: string;
+  contexto: ContextoObra;
   aoNavegar: (caminho: string) => void;
 };
 
@@ -53,14 +58,16 @@ function classeStatus(status: StatusTask): string {
   }
 }
 
-export function DeadlinesPage({ idLivro, aoNavegar }: Props) {
-  const contexto = useBookContext(idLivro);
+export function DeadlinesPage({ idLivro, contexto, aoNavegar }: Props) {
   const api = useApi();
+  const chaveCache = `deadlines:${idLivro}`;
+  const cacheInicial = lerCacheAba<Deadline[]>(chaveCache);
 
-  const [prazos, definirPrazos] = useState<Deadline[]>([]);
-  const [carregando, definirCarregando] = useState(true);
+  const [prazos, definirPrazos] = useState<Deadline[]>(cacheInicial ?? []);
+  const [carregando, definirCarregando] = useState(cacheInicial === undefined);
   const [erroCarga, definirErroCarga] = useState<string | null>(null);
   const [tentativa, definirTentativa] = useState(0);
+  const [prazoParaExcluir, definirPrazoParaExcluir] = useState<Deadline | null>(null);
 
   const [filtro, definirFiltro] = useState<FiltroPrazo>('TODOS');
   const [modalAberto, definirModalAberto] = useState(false);
@@ -77,16 +84,19 @@ export function DeadlinesPage({ idLivro, aoNavegar }: Props) {
     if (contexto.carregando || contexto.erro) return;
 
     const controller = new AbortController();
-    definirCarregando(true);
+    const possuiCache = lerCacheAba<Deadline[]>(chaveCache) !== undefined;
+    if (!possuiCache) definirCarregando(true);
     definirErroCarga(null);
 
     listarDeadlinesPorLivro(api, idLivro, controller.signal)
       .then((lista) => {
         if (controller.signal.aborted) return;
+        salvarCacheAba(chaveCache, lista);
         definirPrazos(lista);
       })
       .catch((falha: unknown) => {
         if (controller.signal.aborted) return;
+        if (lerCacheAba<Deadline[]>(chaveCache) !== undefined) return;
         definirErroCarga(extrairMensagemErro(falha, 'Não foi possível carregar os prazos da obra.'));
       })
       .finally(() => {
@@ -96,7 +106,7 @@ export function DeadlinesPage({ idLivro, aoNavegar }: Props) {
       });
 
     return () => controller.abort();
-  }, [api, idLivro, tentativa, contexto.carregando, contexto.erro]);
+  }, [api, idLivro, tentativa, contexto.carregando, contexto.erro, chaveCache]);
 
   const contadores = useMemo(() => {
     let pendentes = 0;
@@ -169,9 +179,11 @@ export function DeadlinesPage({ idLivro, aoNavegar }: Props) {
     definirSucessoAcao(null);
     try {
       const atualizado = await atualizarStatusDeadline(api, prazo.idDeadline, novoStatus);
-      definirPrazos((lista) =>
-        lista.map((item) => (item.idDeadline === atualizado.idDeadline ? atualizado : item)),
-      );
+      definirPrazos((lista) => {
+        const atualizada = lista.map((item) => (item.idDeadline === atualizado.idDeadline ? atualizado : item));
+        salvarCacheAba(chaveCache, atualizada);
+        return atualizada;
+      });
       definirSucessoAcao(
         `Status de "${atualizado.titulo}" atualizado para ${rotuloStatus(atualizado.status)}.`,
       );
@@ -182,20 +194,22 @@ export function DeadlinesPage({ idLivro, aoNavegar }: Props) {
     }
   }
 
-  async function excluirPrazo(prazo: Deadline) {
-    if (!ehGestor || processandoId) return;
-    const confirmou = window.confirm(
-      `Excluir o prazo "${prazo.titulo}"? Esta ação não pode ser desfeita.`,
-    );
-    if (!confirmou) return;
+  async function confirmarExclusaoPrazo() {
+    if (!ehGestor || processandoId || !prazoParaExcluir) return;
+    const prazo = prazoParaExcluir;
 
     definirProcessandoId(prazo.idDeadline);
     definirErroAcao(null);
     definirSucessoAcao(null);
     try {
       await removerDeadline(api, prazo.idDeadline);
-      definirPrazos((lista) => lista.filter((item) => item.idDeadline !== prazo.idDeadline));
+      definirPrazos((lista) => {
+        const atualizada = lista.filter((item) => item.idDeadline !== prazo.idDeadline);
+        salvarCacheAba(chaveCache, atualizada);
+        return atualizada;
+      });
       definirSucessoAcao(`Prazo "${prazo.titulo}" removido.`);
+      definirPrazoParaExcluir(null);
     } catch (falha: unknown) {
       definirErroAcao(extrairMensagemErro(falha, 'Não foi possível excluir o prazo.'));
     } finally {
@@ -213,7 +227,7 @@ export function DeadlinesPage({ idLivro, aoNavegar }: Props) {
   ];
 
   return (
-    <BookAreaLayout idLivro={idLivro} abaAtiva="deadlines" contexto={contexto} aoNavegar={aoNavegar}>
+    <>
       <header className="page-header">
         <div>
           <h1 className="page-title">Prazos e Entregas</h1>
@@ -251,59 +265,76 @@ export function DeadlinesPage({ idLivro, aoNavegar }: Props) {
       {erroAcao && <div className="alert alert-error" role="alert">{erroAcao}</div>}
       {sucessoAcao && <div className="alert alert-success" role="status">{sucessoAcao}</div>}
 
-      {carregando ? (
-        <section className="panel" role="status">
-          <p className="muted-text">Carregando prazos da obra…</p>
-        </section>
-      ) : erroCarga ? (
-        <section className="panel">
-          <div className="alert alert-error" role="alert">{erroCarga}</div>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => definirTentativa((n) => n + 1)}
-          >
-            Tentar novamente
-          </button>
-        </section>
-      ) : prazos.length === 0 ? (
-        <section className="panel">
-          <p className="muted-text">
-            Nenhum prazo cadastrado nesta obra ainda.
-          </p>
-          {ehGestor && (
-            <div className="actions-row">
+      <FadeSwitch
+        chave={
+          carregando
+            ? 'loading'
+            : erroCarga
+              ? 'error'
+              : prazos.length === 0
+                ? 'empty'
+                : prazosFiltrados.length === 0
+                  ? `empty-${filtro}`
+                  : `list-${filtro}`
+        }
+      >
+        {carregando ? (
+          <StatePanel tipo="loading" mensagem="Carregando prazos da obra…" />
+        ) : erroCarga ? (
+          <StatePanel
+            tipo="error"
+            titulo="Não foi possível carregar os prazos"
+            mensagem={erroCarga}
+            acao={(
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => definirTentativa((n) => n + 1)}
+              >
+                Tentar novamente
+              </button>
+            )}
+          />
+        ) : prazos.length === 0 ? (
+          <StatePanel
+            tipo="empty"
+            titulo="Nenhum prazo cadastrado"
+            mensagem="Nenhum prazo de entrega foi definido nesta obra ainda."
+            acao={ehGestor ? (
               <button type="button" className="btn btn-primary btn-sm" onClick={abrirCriacao}>
                 + Criar primeiro prazo
               </button>
-            </div>
-          )}
-        </section>
-      ) : prazosFiltrados.length === 0 ? (
-        <section className="panel">
-          <p className="muted-text">Nenhum prazo corresponde ao filtro selecionado.</p>
-          <div className="actions-row">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => definirFiltro('TODOS')}
-            >
-              Mostrar todos
-            </button>
-          </div>
-        </section>
-      ) : (
-        <div className="cards-grid">
-          {prazosFiltrados.map((prazo) => {
-            const ocupada = processandoId === prazo.idDeadline;
-            const ehResponsavel = idUsuarioAtual !== null && prazo.idUsuario === idUsuarioAtual;
-            const podeMudar = podeAlterarStatus(prazo);
-
-            return (
-              <article
-                key={prazo.idDeadline}
-                className={prazo.atrasada ? 'card deadline-card deadline-card-overdue' : 'card deadline-card'}
+            ) : undefined}
+          />
+        ) : prazosFiltrados.length === 0 ? (
+          <StatePanel
+            tipo="empty"
+            titulo="Nenhum prazo neste filtro"
+            mensagem="Nenhum prazo corresponde ao status selecionado."
+            acao={(
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => definirFiltro('TODOS')}
               >
+                Mostrar todos
+              </button>
+            )}
+          />
+        ) : (
+          <div className="cards-grid">
+            {prazosFiltrados.map((prazo, indice) => {
+              const ocupada = processandoId === prazo.idDeadline;
+              const ehResponsavel = idUsuarioAtual !== null && prazo.idUsuario === idUsuarioAtual;
+              const podeMudar = podeAlterarStatus(prazo);
+
+              return (
+                <StaggerCard
+                  as="article"
+                  key={prazo.idDeadline}
+                  indice={indice}
+                  className={prazo.atrasada ? 'card deadline-card deadline-card-overdue' : 'card deadline-card'}
+                >
                 <div className="card-head">
                   <div className="actions-row">
                     <span className={classeStatus(prazo.status)}>
@@ -337,17 +368,20 @@ export function DeadlinesPage({ idLivro, aoNavegar }: Props) {
                         <label htmlFor={`status-${prazo.idDeadline}`} className="deadline-status-label">
                           Andamento
                         </label>
-                        <select
+                        <ThemedSelect
                           id={`status-${prazo.idDeadline}`}
-                          className="select deadline-status-select"
+                          className="deadline-status-select"
+                          compact
                           value={prazo.status}
+                          options={[
+                            { value: 'PENDENTE', label: 'Pendente' },
+                            { value: 'EM_ANDAMENTO', label: 'Em andamento' },
+                            { value: 'CONCLUIDA', label: 'Concluída' },
+                          ]}
                           disabled={ocupada}
-                          onChange={(e) => void alterarStatus(prazo, e.target.value as StatusTask)}
-                        >
-                          <option value="PENDENTE">Pendente</option>
-                          <option value="EM_ANDAMENTO">Em andamento</option>
-                          <option value="CONCLUIDA">Concluída</option>
-                        </select>
+                          onChange={(novoStatus) => void alterarStatus(prazo, novoStatus)}
+                          ariaLabel={`Andamento de ${prazo.titulo}`}
+                        />
                       </div>
                     )}
 
@@ -376,7 +410,7 @@ export function DeadlinesPage({ idLivro, aoNavegar }: Props) {
                             type="button"
                             className="btn btn-danger btn-sm"
                             disabled={ocupada}
-                            onClick={() => void excluirPrazo(prazo)}
+                            onClick={() => definirPrazoParaExcluir(prazo)}
                           >
                             Excluir
                           </button>
@@ -385,11 +419,12 @@ export function DeadlinesPage({ idLivro, aoNavegar }: Props) {
                     </div>
                   </div>
                 )}
-              </article>
+              </StaggerCard>
             );
           })}
         </div>
       )}
+      </FadeSwitch>
 
       <DeadlineModal
         aberto={modalAberto}
@@ -398,6 +433,22 @@ export function DeadlinesPage({ idLivro, aoNavegar }: Props) {
         aoFechar={() => definirModalAberto(false)}
         aoSalvar={salvarPrazo}
       />
-    </BookAreaLayout>
+
+      <ConfirmModal
+        aberto={Boolean(prazoParaExcluir)}
+        titulo="Excluir prazo de entrega?"
+        descricao={prazoParaExcluir ? (
+          <>
+            O prazo <strong>{prazoParaExcluir.titulo}</strong> será removido permanentemente. Esta ação não pode ser desfeita.
+          </>
+        ) : undefined}
+        textoConfirmar="Excluir prazo"
+        textoProcessando="Excluindo…"
+        variante="danger"
+        processando={Boolean(prazoParaExcluir && processandoId === prazoParaExcluir.idDeadline)}
+        aoConfirmar={() => void confirmarExclusaoPrazo()}
+        aoCancelar={() => definirPrazoParaExcluir(null)}
+      />
+    </>
   );
 }

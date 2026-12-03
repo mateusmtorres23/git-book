@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { extrairMensagemErro } from '../../../shared/api/http';
+import { ModalDialog } from '../../../shared/components/ModalDialog';
 
 type Props = {
   aberto: boolean;
@@ -18,19 +19,9 @@ export function NewBranchModal({ aberto, aoFechar, aoCriar }: Props) {
     if (!aberto) return;
     definirNome('');
     definirErro(null);
-    inputRef.current?.focus();
-
-    function aoPressionarTecla(evento: KeyboardEvent) {
-      if (evento.key === 'Escape' && !enviando) {
-        aoFechar();
-      }
-    }
-
-    window.addEventListener('keydown', aoPressionarTecla);
-    return () => window.removeEventListener('keydown', aoPressionarTecla);
-  }, [aberto, enviando, aoFechar]);
-
-  if (!aberto) return null;
+    const id = window.requestAnimationFrame(() => inputRef.current?.focus());
+    return () => window.cancelAnimationFrame(id);
+  }, [aberto]);
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
@@ -67,54 +58,49 @@ export function NewBranchModal({ aberto, aoFechar, aoCriar }: Props) {
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-nova-branch"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !enviando) aoFechar();
-      }}
+    <ModalDialog
+      aberto={aberto}
+      aoFechar={aoFechar}
+      titulo="Criar branch de trabalho"
+      bloqueado={enviando}
     >
-      <div className="modal-card">
-        <h2 id="titulo-nova-branch" className="card-title">Criar branch de trabalho</h2>
-        <p className="muted-text">
-          A nova branch nasce a partir da versão atual da <code>main</code>, isolando suas edições até a aprovação de um Pull Request.
-        </p>
+      <p className="muted-text">
+        A nova branch nasce a partir da versão atual da <code>main</code>, isolando suas edições até a aprovação de um Pull Request.
+      </p>
 
-        <form className="modal-form" onSubmit={(e) => void enviar(e)} noValidate>
-          <div className="field">
-            <label htmlFor="nova-branch-nome">Nome da branch</label>
-            <input
-              ref={inputRef}
-              id="nova-branch-nome"
-              className="input"
-              type="text"
-              maxLength={100}
-              placeholder="ex: writer/capitulo-2"
-              value={nome}
-              onChange={(e) => definirNome(e.target.value)}
-              disabled={enviando}
-              required
-            />
+      <form className="modal-form" onSubmit={(e) => void enviar(e)} noValidate>
+        <div className="field">
+          <label htmlFor="nova-branch-nome">Nome da branch</label>
+          <input
+            ref={inputRef}
+            id="nova-branch-nome"
+            className="input"
+            type="text"
+            maxLength={100}
+            placeholder="ex: writer/capitulo-2"
+            value={nome}
+            onChange={(e) => definirNome(e.target.value)}
+            disabled={enviando}
+            aria-invalid={Boolean(erro) || undefined}
+            required
+          />
+        </div>
+
+        {erro && (
+          <div className="alert alert-error" role="alert">
+            {erro}
           </div>
+        )}
 
-          {erro && (
-            <div className="alert alert-error" role="alert">
-              {erro}
-            </div>
-          )}
-
-          <div className="actions-row modal-actions">
-            <button type="button" className="btn btn-secondary" onClick={aoFechar} disabled={enviando}>
-              Cancelar
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={enviando}>
-              {enviando ? 'Criando…' : 'Criar branch'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="actions-row modal-actions">
+          <button type="button" className="btn btn-secondary" onClick={aoFechar} disabled={enviando}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={enviando}>
+            {enviando ? 'Criando…' : 'Criar branch'}
+          </button>
+        </div>
+      </form>
+    </ModalDialog>
   );
 }

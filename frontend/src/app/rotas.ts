@@ -2,7 +2,7 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export const caminhoNovaObra = '/obras/nova';
 export type SecaoObra = 'editor' | 'historico' | 'prazos' | 'colaboradores' | 'pull-requests';
-export type AbaObra = 'editor' | 'history' | 'deadlines';
+export type AbaObra = 'obra' | 'editor' | 'history' | 'deadlines' | 'pull-requests' | 'colaboradores';
 
 export type RotaObra =
   | { secao: 'obra' | SecaoObra; idLivro: string }
