@@ -4,6 +4,6 @@ import { criarClienteApi } from './http';
 import type { ClienteApi } from './http';
 
 export function useApi(): ClienteApi {
-  const { obterTokenValido } = useAuth();
-  return useMemo(() => criarClienteApi(obterTokenValido), [obterTokenValido]);
+  const { obterTokenValido, invalidarToken } = useAuth();
+  return useMemo(() => criarClienteApi(obterTokenValido, invalidarToken), [obterTokenValido, invalidarToken]);
 }
