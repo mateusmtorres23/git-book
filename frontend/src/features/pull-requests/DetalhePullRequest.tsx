@@ -2,15 +2,16 @@ import { useCallback, useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
 import { useAuth } from '../auth/AuthProvider';
 import type { PapelObra } from '../obras/obras.api';
+import { RevisaoEditorial } from '../sugestoes/RevisaoEditorial';
 import { ComparacaoPullRequest } from './ComparacaoPullRequest';
-import { DecisaoPullRequest } from './DecisaoPullRequest';
-import { formatarDataAbertura, podeDecidirPullRequest, rotulosSituacao } from './apresentacaoPullRequest';
+import { formatarDataAbertura, rotulosSituacao } from './apresentacaoPullRequest';
 import type { ResultadoDaDecisao } from './decisaoPullRequest.api';
 import { consultarDetalhePullRequest } from './pullRequests.api';
 
-export function DetalhePullRequest({ idLivro, idPullRequest, papel }: {
+export function DetalhePullRequest({ idLivro, idPullRequest, idUsuario, papel }: {
   idLivro: string;
   idPullRequest: string;
+  idUsuario: string;
   papel: PapelObra;
 }) {
   const { api } = useAuth();
@@ -56,9 +57,8 @@ export function DetalhePullRequest({ idLivro, idPullRequest, papel }: {
         </section>
       )}
       <ComparacaoPullRequest idPullRequest={idPullRequest} />
-      {podeDecidirPullRequest(papel, proposta.status) && (
-        <DecisaoPullRequest idPullRequest={idPullRequest} aoDecidir={definirDecisao} />
-      )}
+      <RevisaoEditorial idLivro={idLivro} idUsuario={idUsuario} papel={papel}
+        proposta={proposta} aoDecidir={definirDecisao} />
     </section>
   );
 }

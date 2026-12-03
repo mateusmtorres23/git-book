@@ -97,7 +97,7 @@ export function AreaObraPage({ rota, seguirLink, aoAbrirPullRequest }: {
               )}
               {rota.secao === 'pullRequest' && (
                 <DetalhePullRequest key={rota.idPullRequest} idLivro={idLivro}
-                  idPullRequest={rota.idPullRequest} papel={estado.area.papel} />
+                  idPullRequest={rota.idPullRequest} idUsuario={idUsuario} papel={estado.area.papel} />
               )}
               {(rota.secao === 'editor' || rota.secao === 'historico') && <SecaoEmPreparacao secao={rota.secao} />}
             </>
