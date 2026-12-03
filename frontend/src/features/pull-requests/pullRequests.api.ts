@@ -23,6 +23,7 @@ export type PullRequest = DadosPullRequest & {
   status: 'ABERTA' | 'REJEITADA' | 'MERGEADA';
   dataAbertura: string;
   justificativaRejeicao: string | null;
+  idCommitMerge: string | null;
 };
 
 export type VersaoDeCapitulo = { titulo: string; ordem: number; conteudo: string };
@@ -69,11 +70,29 @@ export function consultarAlteracoesPullRequest(api: ApiAutenticada, idPullReques
   return api<AlteracoesPullRequest>(`/api/pull-requests/${encodeURIComponent(idPullRequest)}/changes`, { signal });
 }
 
+export function aprovarPullRequest(api: ApiAutenticada, idPullRequest: string, signal: AbortSignal) {
+  return api<PullRequest>(`/api/pull-requests/${encodeURIComponent(idPullRequest)}/approve`, { method: 'PATCH', signal });
+}
+
+export function rejeitarPullRequest(api: ApiAutenticada, idPullRequest: string, justificativa: string,
+  signal: AbortSignal) {
+  return api<PullRequest>(`/api/pull-requests/${encodeURIComponent(idPullRequest)}/reject`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ justificativa }),
+    signal,
+  });
+}
+
+export function consultarPullRequest(api: ApiAutenticada, idPullRequest: string, signal: AbortSignal) {
+  return api<PullRequest>(`/api/pull-requests/${encodeURIComponent(idPullRequest)}`, { signal });
+}
+
 export async function consultarDetalhePullRequest(
   api: ApiAutenticada, idLivro: string, idPullRequest: string, signal: AbortSignal,
 ) {
   const [proposta, branches] = await Promise.all([
-    api<PullRequest>(`/api/pull-requests/${encodeURIComponent(idPullRequest)}`, { signal }),
+    consultarPullRequest(api, idPullRequest, signal),
     listarBranchesDaObra(api, idLivro, signal),
   ]);
   const origem = branches.find((branch) => branch.idLivro === idLivro && branch.idBranch === proposta.idBranchOrigem);
