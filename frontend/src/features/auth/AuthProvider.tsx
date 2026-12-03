@@ -1,7 +1,10 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { criarApiAutenticada } from '../../api/apiAutenticada';
+import type { ApiAutenticada } from '../../api/apiAutenticada';
 import { renovarSessao, sair } from './auth.api';
 import type { ResultadoLogout, SessaoAutenticada } from './auth.api';
+import { lerIdUsuario } from './usuarioSessao';
 
 type VerificacaoSessao =
   | { tipo: 'verificando' }
@@ -15,6 +18,7 @@ type EstadoAuth = {
   iniciarSessao: (sessao: SessaoAutenticada) => void;
   recuperarSessao: () => Promise<void>;
   encerrarSessao: () => Promise<ResultadoLogout>;
+  api: ApiAutenticada;
 };
 
 const AuthContext = createContext<EstadoAuth | null>(null);
@@ -23,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [verificacao, definirVerificacao] = useState<VerificacaoSessao>({ tipo: 'verificando' });
   const sessaoAtual = useRef<SessaoAutenticada | null>(null);
   const versaoSessao = useRef(0);
-  const renovacaoEmAndamento = useRef<Promise<void> | null>(null);
+  const renovacaoEmAndamento = useRef<Promise<SessaoAutenticada | null> | null>(null);
   const logoutEmAndamento = useRef<Promise<ResultadoLogout> | null>(null);
 
   const iniciarSessao = useCallback((sessao: SessaoAutenticada) => {
@@ -32,14 +36,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     definirVerificacao({ tipo: 'autenticado', sessao });
   }, []);
 
-  const recuperarSessao = useCallback((): Promise<void> => {
-    if (logoutEmAndamento.current) {
-      return logoutEmAndamento.current.then(() => undefined);
-    }
-
+  const recuperar = useCallback((emSegundoPlano: boolean): Promise<SessaoAutenticada | null> => {
     const sessao = sessaoAtual.current;
+    if (logoutEmAndamento.current || (emSegundoPlano && !sessao)) return Promise.resolve(null);
+
     if (sessao && Date.parse(sessao.expiraEm) > Date.now()) {
-      return Promise.resolve();
+      return Promise.resolve(sessao);
     }
 
     if (renovacaoEmAndamento.current) {
@@ -47,23 +49,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const versao = versaoSessao.current;
-    sessaoAtual.current = null;
-    definirVerificacao({ tipo: 'verificando' });
+    if (!emSegundoPlano) definirVerificacao({ tipo: 'verificando' });
 
     const renovacao = renovarSessao().then((resultado) => {
-      if (versao !== versaoSessao.current) return;
+      if (versao !== versaoSessao.current || logoutEmAndamento.current) return null;
 
-      switch (resultado.tipo) {
-        case 'autenticado':
+      if (resultado.tipo === 'autenticado') {
+        const idUsuario = sessao && lerIdUsuario(sessao.token);
+        if (!emSegundoPlano || (idUsuario && idUsuario === lerIdUsuario(resultado.sessao.token))) {
           iniciarSessao(resultado.sessao);
-          break;
-        case 'semSessao':
-          definirVerificacao({ tipo: 'semSessao' });
-          break;
-        case 'falhaComunicacao':
-          definirVerificacao({ tipo: 'erro', mensagem: resultado.mensagem });
-          break;
+          return resultado.sessao;
+        }
       }
+
+      if (resultado.tipo === 'falhaComunicacao') {
+        if (!emSegundoPlano) definirVerificacao({ tipo: 'erro', mensagem: resultado.mensagem });
+      } else {
+        sessaoAtual.current = null;
+        definirVerificacao({ tipo: 'semSessao' });
+      }
+
+      return null;
     }).finally(() => {
       renovacaoEmAndamento.current = null;
     });
@@ -71,6 +77,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     renovacaoEmAndamento.current = renovacao;
     return renovacao;
   }, [iniciarSessao]);
+
+  const recuperarSessao = useCallback(async () => {
+    await recuperar(false);
+  }, [recuperar]);
+  const api = useMemo(
+    () => criarApiAutenticada(async () => (await recuperar(true))?.token ?? null),
+    [recuperar],
+  );
 
   const encerrarSessao = useCallback((): Promise<ResultadoLogout> => {
     if (logoutEmAndamento.current) return logoutEmAndamento.current;
@@ -98,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sessao = verificacao.tipo === 'autenticado' ? verificacao.sessao : null;
 
   return (
-    <AuthContext.Provider value={{ sessao, verificacao, iniciarSessao, recuperarSessao, encerrarSessao }}>
+    <AuthContext.Provider value={{ sessao, verificacao, iniciarSessao, recuperarSessao, encerrarSessao, api }}>
       {children}
     </AuthContext.Provider>
   );
