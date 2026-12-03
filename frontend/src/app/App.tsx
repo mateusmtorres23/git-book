@@ -107,7 +107,7 @@ export function App() {
         </main>
       );
     }
-    return <HomePage />;
+    return <HomePage aoAbrirObra={seguirLink} />;
   }
 
   if (verificacao.tipo === 'erro') {

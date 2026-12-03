@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import type { MouseEventHandler } from 'react';
 import { useAuth } from '../features/auth/AuthProvider';
+import { CatalogoObras } from '../features/obras/CatalogoObras';
 
-export function HomePage() {
+export function HomePage({ aoAbrirObra }: { aoAbrirObra: MouseEventHandler<HTMLAnchorElement> }) {
   const { encerrarSessao } = useAuth();
   const [saindo, definirSaindo] = useState(false);
   const [erro, definirErro] = useState<string | null>(null);
@@ -18,12 +20,13 @@ export function HomePage() {
   }
 
   return (
-    <main>
+    <main className="catalogo-pagina">
       <h1>Gitbook</h1>
       <button type="button" onClick={solicitarSaida} disabled={saindo}>
         {saindo ? 'Saindo…' : 'Sair'}
       </button>
       {erro && <p role="alert">{erro}</p>}
+      <CatalogoObras aoAbrirObra={aoAbrirObra} />
     </main>
   );
 }
