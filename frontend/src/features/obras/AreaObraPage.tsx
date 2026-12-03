@@ -1,0 +1,83 @@
+import { useEffect, useState } from 'react';
+import type { MouseEventHandler } from 'react';
+import { ErroApi } from '../../api/apiAutenticada';
+import type { RotaObra } from '../../app/rotas';
+import { useAuth } from '../auth/AuthProvider';
+import { lerIdUsuario } from '../auth/usuarioSessao';
+import { NavegacaoObra, SecaoEmPreparacao } from './NavegacaoObra';
+import { ResumoObra } from './ResumoObra';
+import { carregarAreaDaObra } from './obras.api';
+import type { AreaObra, Obra, PapelObra } from './obras.api';
+
+const nomes: Record<PapelObra, string> = {
+  GESTOR: 'Gestor', ESCRITOR: 'Escritor', REVISOR: 'Revisor', COLABORADOR: 'Colaborador',
+};
+
+type Estado =
+  | { tipo: 'carregando' }
+  | { tipo: 'pronto'; area: AreaObra }
+  | { tipo: 'erro'; mensagem: string; podeRepetir: boolean };
+
+export function AreaObraPage({ rota, seguirLink }: {
+  rota: RotaObra;
+  seguirLink: MouseEventHandler<HTMLAnchorElement>;
+}) {
+  const { api, sessao } = useAuth();
+  const idUsuario = sessao && lerIdUsuario(sessao.token);
+  const { idLivro } = rota;
+  const [estado, definirEstado] = useState<Estado>({ tipo: 'carregando' });
+  const [tentativa, definirTentativa] = useState(0);
+
+  useEffect(() => {
+    if (!idUsuario) return;
+
+    const controlador = new AbortController();
+    const { signal } = controlador;
+    void carregarAreaDaObra(api, idLivro, idUsuario, signal).then((area) => {
+      if (signal.aborted) return;
+      definirEstado(area ? { tipo: 'pronto', area }
+        : { tipo: 'erro', mensagem: 'Seu vínculo com a obra não foi encontrado.', podeRepetir: false });
+    }, (erro: unknown) => {
+      if (signal.aborted) return;
+      const mensagem = erro instanceof ErroApi ? erro.message : 'Não foi possível carregar a obra.';
+      const podeRepetir = !(erro instanceof ErroApi && [403, 404].includes(erro.status));
+      definirEstado({ tipo: 'erro', mensagem, podeRepetir });
+    });
+    return () => controlador.abort();
+  }, [api, idLivro, idUsuario, tentativa]);
+
+  function atualizar(obra: Obra) {
+    definirEstado((atual) => atual.tipo === 'pronto' ? { ...atual, area: { ...atual.area, obra } } : atual);
+  }
+
+  const podeGerenciar = estado.tipo === 'pronto' && estado.area.papel === 'GESTOR';
+  return (
+    <main className="obra-pagina">
+      <a href="/" onClick={seguirLink}>Minhas obras</a>
+      {!idUsuario ? <p role="alert">Não foi possível identificar o usuário da sessão.</p> : (
+        <>
+          {estado.tipo === 'carregando' && <p role="status">Carregando obra…</p>}
+          {estado.tipo === 'erro' && (
+            <>
+              <p role="alert">{estado.mensagem}</p>
+              {estado.podeRepetir && <button type="button" onClick={() => {
+                definirEstado({ tipo: 'carregando' });
+                definirTentativa((atual) => atual + 1);
+              }}>Tentar novamente</button>}
+            </>
+          )}
+          {estado.tipo === 'pronto' && (
+            <>
+              <h1>{estado.area.obra.nomeLivro}</h1>
+              <p>Seu papel: <strong>{nomes[estado.area.papel]}</strong></p>
+              <NavegacaoObra rota={rota} podeGerenciar={podeGerenciar} seguirLink={seguirLink} />
+              {rota.secao === 'obra'
+                ? <ResumoObra obra={estado.area.obra} podeGerenciar={podeGerenciar} aoAtualizar={atualizar} />
+                : <SecaoEmPreparacao secao={rota.secao} podeGerenciar={podeGerenciar} />}
+            </>
+          )}
+        </>
+      )}
+    </main>
+  );
+}
