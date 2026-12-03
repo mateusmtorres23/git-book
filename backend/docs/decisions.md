@@ -89,3 +89,11 @@ A migração V5 segue o primeiro pai da ponta de cada branch existente até enco
 **Validação (25/11/2026)** — O build com `mvn -o -B -DskipTests package` passou. Em PostgreSQL 16 descartável, a V5 recuperou origens de branches com e sem commits próprios, preservou a ponta e manteve sem origem os casos sem base confirmável, incluindo histórico cíclico e referência a outro livro. O fluxo de criação e commit pela API ainda precisa de verificação integrada.
 
 **Assinatura:** Mateus
+
+### 9. Empacotar o backend em uma imagem Docker de dois estágios
+
+O [Dockerfile do backend](../Dockerfile) empacota a aplicação com Maven 3.9.16 e JDK 17, nas versões adotadas pelo Maven Wrapper e pelo projeto. A imagem final usa JRE 17, recebe apenas o JAR executável do estágio de build e executa a aplicação com um usuário sem privilégios. Os [testes de integração](tests.md) são executados separadamente do build da imagem.
+
+A conexão com o PostgreSQL e a configuração do JWT são fornecidas em tempo de execução.
+
+**Assinatura:** Mateus
