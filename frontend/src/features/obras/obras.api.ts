@@ -6,11 +6,22 @@ export type Obra = {
 } & DadosObra;
 
 export type DadosObra = { nomeLivro: string; descricao: string | null };
-export type PapelObra = 'GESTOR' | 'ESCRITOR' | 'REVISOR' | 'COLABORADOR';
+export type CargoColaborador = 'ESCRITOR' | 'REVISOR';
+export type Colaboracao = {
+  idColaboracao: string;
+  idUsuario: string;
+  idLivro: string;
+  cargo: CargoColaborador | 'GESTOR';
+};
+export type PapelObra = Colaboracao['cargo'] | 'COLABORADOR';
 export type AreaObra = { obra: Obra; papel: PapelObra };
 
 export function listarObras(api: ApiAutenticada, signal: AbortSignal) {
   return api<Obra[]>('/api/books', { signal });
+}
+
+export function listarColaboracoesDaObra(api: ApiAutenticada, idLivro: string, signal: AbortSignal) {
+  return api<Colaboracao[]>(`/api/colaboracoes?idLivro=${encodeURIComponent(idLivro)}`, { signal });
 }
 
 function salvarObra(api: ApiAutenticada, caminho: string, method: 'POST' | 'PUT',
@@ -35,7 +46,7 @@ export async function carregarAreaDaObra(
   const obra = await api<Obra>(`/api/books/${id}`, { signal });
   if (obra.idDono === idUsuario) return { obra, papel: 'GESTOR' };
 
-  const vinculos = await api<{ idUsuario: string; cargo: PapelObra }[]>(`/api/colaboracoes?idLivro=${id}`, { signal });
+  const vinculos = await listarColaboracoesDaObra(api, idLivro, signal);
   const papel = vinculos.find((vinculo) => vinculo.idUsuario === idUsuario)?.cargo;
   return papel ? { obra, papel: papel === 'GESTOR' ? 'COLABORADOR' : papel } : null;
 }
