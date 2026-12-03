@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useConsulta } from '../../api/useConsulta';
+import { StatePanel } from '../../shared/components/StatePanel';
 import { useAuth } from '../auth/AuthProvider';
 import type { PapelObra } from '../obras/obras.api';
 import { FormularioPullRequest } from './FormularioPullRequest';
@@ -16,19 +17,53 @@ export function AberturaPullRequest({ idLivro, idUsuario, papel, idBranchOrigem,
   const carregar = useCallback((signal: AbortSignal) =>
     listarBranchesDaObra(api, idLivro, signal), [api, idLivro]);
   const { estado, repetir } = useConsulta(carregar, 'Não foi possível carregar as branches.');
-  if (estado.tipo === 'carregando') return <p role="status">Carregando branches…</p>;
+
+  if (estado.tipo === 'carregando') {
+    return <StatePanel tipo="loading" mensagem="Carregando branches disponíveis…" />;
+  }
+
   if (estado.tipo === 'erro') {
-    return <>
-      <p role="alert">{estado.mensagem}</p>
-      <button type="button" onClick={repetir}>Tentar novamente</button>
-    </>;
+    return (
+      <StatePanel
+        tipo="error"
+        titulo="Não foi possível carregar as branches"
+        mensagem={estado.mensagem}
+        acao={(
+          <button type="button" className="btn btn-primary btn-sm" onClick={repetir}>
+            Tentar novamente
+          </button>
+        )}
+      />
+    );
   }
 
   const { origens, destino } = opcoesDeAbertura(estado.dados, idLivro, idUsuario, papel);
-  if (!destino) return <p role="alert">A obra não tem uma branch main disponível.</p>;
-  if (!origens.length) {
-    return <p role="status">Registre um commit em uma branch de trabalho para abrir um pull request.</p>;
+  if (!destino) {
+    return (
+      <div className="alert alert-error" role="alert">
+        A obra não tem uma branch <code>main</code> disponível.
+      </div>
+    );
   }
 
-  return <FormularioPullRequest origens={origens} destino={destino} idBranchOrigem={idBranchOrigem} aoAbrir={aoAbrir} />;
+  if (!origens.length) {
+    return (
+      <StatePanel
+        tipo="empty"
+        titulo="Nenhuma branch pronta para Pull Request"
+        mensagem="Registre ao menos um commit em uma branch de trabalho autorizada antes de abrir um Pull Request."
+      />
+    );
+  }
+
+  return (
+    <section className="panel narrow-form-panel">
+      <FormularioPullRequest
+        origens={origens}
+        destino={destino}
+        idBranchOrigem={idBranchOrigem}
+        aoAbrir={aoAbrir}
+      />
+    </section>
+  );
 }

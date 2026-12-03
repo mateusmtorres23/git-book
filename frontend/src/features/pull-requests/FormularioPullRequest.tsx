@@ -1,6 +1,7 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useMutacao } from '../../api/useMutacao';
+import { ThemedSelect } from '../../shared/components/ThemedSelect';
 import { useAuth } from '../auth/AuthProvider';
 import { criarPullRequest } from './pullRequests.api';
 import type { Branch } from './pullRequests.api';
@@ -19,8 +20,16 @@ export function FormularioPullRequest({ origens, destino, idBranchOrigem, aoAbri
   const [descricao, definirDescricao] = useState('');
   const [tituloInvalido, definirTituloInvalido] = useState(false);
   const campoTitulo = useRef<HTMLInputElement>(null);
+  const idOrigem = useId();
+  const idDestino = useId();
+  const idTitulo = useId();
+  const idDescricao = useId();
   const idErro = useId();
   const mensagem = tituloInvalido ? 'Informe um título de até 150 caracteres.' : erro;
+  const opcoesOrigem = useMemo(
+    () => origens.map((branch) => ({ value: branch.idBranch, label: branch.nome })),
+    [origens],
+  );
 
   function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -40,40 +49,81 @@ export function FormularioPullRequest({ origens, destino, idBranchOrigem, aoAbri
   }
 
   return (
-    <form className="obra-form" onSubmit={enviar}>
+    <form className="editorial-form" onSubmit={enviar} noValidate>
       <fieldset disabled={emAndamento}>
         {!origem && idBranchOrigem && !origemSugerida && (
-          <p role="status">A branch indicada pelo editor não está disponível. Selecione uma origem.</p>
+          <div className="alert alert-warning" role="status">
+            A branch indicada pelo editor não está disponível. Selecione uma branch de origem abaixo.
+          </div>
         )}
-        <label>
-          Branch de origem
-          <select value={origem} required onChange={(evento) => definirOrigem(evento.target.value)}>
-            <option value="">Selecione a branch de origem</option>
-            {origens.map((branch) => <option key={branch.idBranch} value={branch.idBranch}>{branch.nome}</option>)}
-          </select>
-        </label>
-        <label>Branch de destino<input value={destino.nome} readOnly /></label>
-        <label>
-          Título
-          <input ref={campoTitulo} value={titulo} required maxLength={150}
-            aria-invalid={tituloInvalido || undefined} aria-describedby={tituloInvalido ? idErro : undefined}
+
+        <div className="modal-row-2">
+          <div className="field">
+            <label htmlFor={idOrigem}>Branch de origem</label>
+            <ThemedSelect
+              id={idOrigem}
+              value={origem}
+              options={opcoesOrigem}
+              onChange={definirOrigem}
+              placeholder="Selecione a branch"
+              disabled={emAndamento}
+              ariaLabel="Branch de origem"
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor={idDestino}>Branch de destino</label>
+            <input id={idDestino} className="input" value={destino.nome} readOnly />
+          </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor={idTitulo}>Título da proposta</label>
+          <input
+            id={idTitulo}
+            ref={campoTitulo}
+            className="input"
+            value={titulo}
+            required
+            maxLength={150}
+            placeholder="Ex.: Revisão do capítulo 3 e ajustes no prólogo"
+            aria-invalid={tituloInvalido || undefined}
+            aria-describedby={tituloInvalido ? idErro : undefined}
             onChange={(evento) => {
               definirTitulo(evento.target.value);
               definirTituloInvalido(false);
-            }} />
-        </label>
-        <label>
-          Descrição (opcional)
-          <textarea value={descricao} rows={5} onChange={(evento) => definirDescricao(evento.target.value)} />
-        </label>
-        <p>A proposta inclui as alterações já registradas em commits.</p>
-        <div className="obra-acoes">
-          <button type="submit" className="obra-primario" disabled={!origem}>
-            {emAndamento ? 'Abrindo…' : 'Abrir pull request'}
+            }}
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor={idDescricao}>Descrição (opcional)</label>
+          <textarea
+            id={idDescricao}
+            className="textarea"
+            value={descricao}
+            rows={5}
+            placeholder="Descreva o que foi alterado nesta branch para facilitar a revisão…"
+            onChange={(evento) => definirDescricao(evento.target.value)}
+          />
+        </div>
+
+        <div className="alert alert-info" role="note">
+          A proposta inclui automaticamente as alterações já registradas em commits na branch selecionada.
+        </div>
+
+        {mensagem && (
+          <div id={idErro} className="alert alert-error" role="alert">
+            {mensagem}
+          </div>
+        )}
+
+        <div className="actions-row">
+          <button type="submit" className="btn btn-primary" disabled={!origem || emAndamento}>
+            {emAndamento ? 'Abrindo…' : 'Abrir Pull Request'}
           </button>
         </div>
       </fieldset>
-      {mensagem && <p id={idErro} role="alert">{mensagem}</p>}
     </form>
   );
 }

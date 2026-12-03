@@ -8,6 +8,7 @@ export type Branch = {
   nome: string;
   main: boolean;
   idCommitAtual: string | null;
+  idCommitOrigem?: string | null;
 };
 
 export type DadosPullRequest = {
@@ -20,6 +21,7 @@ export type DadosPullRequest = {
 export type PullRequest = DadosPullRequest & {
   idPullRequest: string;
   idSolicitante: string;
+  idCommitOrigem?: string;
   status: 'ABERTA' | 'REJEITADA' | 'MERGEADA';
   dataAbertura: string;
   justificativaRejeicao: string | null;

@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { extrairMensagemErro } from '../../../shared/api/http';
+import { ModalDialog } from '../../../shared/components/ModalDialog';
+import { ThemedDateTimePicker } from '../../../shared/components/ThemedDateTimePicker';
+import { ThemedSelect } from '../../../shared/components/ThemedSelect';
 import type { ParticipanteLivro } from '../../books/books.api';
 import type { Deadline } from '../deadlines.api';
 
@@ -45,6 +48,8 @@ function rotuloPapelCurto(papel: ParticipanteLivro['papel']): string {
   }
 }
 
+const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
+
 export function DeadlineModal({
   aberto,
   prazoEdicao,
@@ -59,6 +64,16 @@ export function DeadlineModal({
   const [enviando, definirEnviando] = useState(false);
   const [erro, definirErro] = useState<string | null>(null);
   const tituloRef = useRef<HTMLInputElement>(null);
+
+  const opcoesParticipantes = useMemo(
+    () =>
+      participantes.map((p) => ({
+        value: p.idUsuario,
+        label: p.nomeUsuario,
+        hint: rotuloPapelCurto(p.papel),
+      })),
+    [participantes],
+  );
 
   useEffect(() => {
     if (!aberto) return;
@@ -75,23 +90,9 @@ export function DeadlineModal({
       definirDataLimite(sugerirDataPadrao());
     }
     definirErro(null);
-    tituloRef.current?.focus();
+    const id = window.requestAnimationFrame(() => tituloRef.current?.focus());
+    return () => window.cancelAnimationFrame(id);
   }, [aberto, prazoEdicao, participantes]);
-
-  useEffect(() => {
-    if (!aberto) return;
-
-    function aoPressionarTecla(evento: KeyboardEvent) {
-      if (evento.key === 'Escape' && !enviando) {
-        aoFechar();
-      }
-    }
-
-    window.addEventListener('keydown', aoPressionarTecla);
-    return () => window.removeEventListener('keydown', aoPressionarTecla);
-  }, [aberto, enviando, aoFechar]);
-
-  if (!aberto) return null;
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
@@ -138,99 +139,84 @@ export function DeadlineModal({
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-modal-prazo"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !enviando) aoFechar();
-      }}
+    <ModalDialog
+      aberto={aberto}
+      aoFechar={aoFechar}
+      titulo={prazoEdicao ? 'Editar prazo' : 'Novo prazo de entrega'}
+      bloqueado={enviando}
+      largo
     >
-      <div className="modal-card modal-card-wide">
-        <h2 id="titulo-modal-prazo" className="card-title">
-          {prazoEdicao ? 'Editar prazo' : 'Novo prazo de entrega'}
-        </h2>
+      <form className="modal-form" onSubmit={(e) => void enviar(e)} noValidate>
+        <div className="field">
+          <label htmlFor="prazo-titulo">Título da entrega</label>
+          <input
+            ref={tituloRef}
+            id="prazo-titulo"
+            className="input"
+            type="text"
+            maxLength={150}
+            placeholder="ex: Entregar primeira versão do capítulo 3"
+            value={titulo}
+            onChange={(e) => definirTitulo(e.target.value)}
+            disabled={enviando}
+            required
+          />
+        </div>
 
-        <form className="modal-form" onSubmit={(e) => void enviar(e)} noValidate>
+        <div className="field">
+          <label htmlFor="prazo-descricao">Descrição (opcional)</label>
+          <textarea
+            id="prazo-descricao"
+            className="textarea"
+            rows={3}
+            placeholder="Detalhes ou orientações para o responsável…"
+            value={descricao}
+            onChange={(e) => definirDescricao(e.target.value)}
+            disabled={enviando}
+          />
+        </div>
+
+        <div className="modal-row-2">
           <div className="field">
-            <label htmlFor="prazo-titulo">Título da entrega</label>
-            <input
-              ref={tituloRef}
-              id="prazo-titulo"
-              className="input"
-              type="text"
-              maxLength={150}
-              placeholder="ex: Entregar primeira versão do capítulo 3"
-              value={titulo}
-              onChange={(e) => definirTitulo(e.target.value)}
-              disabled={enviando}
-              required
+            <label htmlFor="prazo-responsavel">Responsável</label>
+            <ThemedSelect
+              id="prazo-responsavel"
+              value={idUsuario}
+              options={opcoesParticipantes}
+              onChange={definirIdUsuario}
+              placeholder="Selecione o responsável"
+              disabled={enviando || participantes.length === 0}
+              ariaLabel="Responsável pelo prazo"
             />
           </div>
 
           <div className="field">
-            <label htmlFor="prazo-descricao">Descrição (opcional)</label>
-            <textarea
-              id="prazo-descricao"
-              className="textarea"
-              rows={3}
-              placeholder="Detalhes ou orientações para o responsável…"
-              value={descricao}
-              onChange={(e) => definirDescricao(e.target.value)}
+            <label htmlFor="prazo-data-limite">Data e hora limite</label>
+            <ThemedDateTimePicker
+              id="prazo-data-limite"
+              value={dataLimite}
+              onChange={definirDataLimite}
               disabled={enviando}
+              ariaLabel="Data e hora limite da entrega"
             />
           </div>
+        </div>
 
-          <div className="modal-row-2">
-            <div className="field">
-              <label htmlFor="prazo-responsavel">Responsável</label>
-              <select
-                id="prazo-responsavel"
-                className="select"
-                value={idUsuario}
-                onChange={(e) => definirIdUsuario(e.target.value)}
-                disabled={enviando || participantes.length === 0}
-                required
-              >
-                {participantes.map((p) => (
-                  <option key={p.idUsuario} value={p.idUsuario}>
-                    {p.nomeUsuario} ({rotuloPapelCurto(p.papel)})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="prazo-data-limite">Data e hora limite</label>
-              <input
-                id="prazo-data-limite"
-                className="input"
-                type="datetime-local"
-                value={dataLimite}
-                onChange={(e) => definirDataLimite(e.target.value)}
-                disabled={enviando}
-                required
-              />
-            </div>
+        {erro && (
+          <div className="alert alert-error" role="alert">
+            {erro}
           </div>
+        )}
 
-          {erro && (
-            <div className="alert alert-error" role="alert">
-              {erro}
-            </div>
-          )}
-
-          <div className="actions-row modal-actions">
-            <button type="button" className="btn btn-secondary" onClick={aoFechar} disabled={enviando}>
-              Cancelar
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={enviando}>
-              {enviando ? 'Salvando…' : prazoEdicao ? 'Salvar alterações' : 'Criar prazo'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="actions-row modal-actions">
+          <button type="button" className="btn btn-secondary" onClick={aoFechar} disabled={enviando}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={enviando}>
+            {enviando ? 'Salvando…' : prazoEdicao ? 'Salvar alterações' : 'Criar prazo'}
+          </button>
+        </div>
+      </form>
+    </ModalDialog>
   );
 }

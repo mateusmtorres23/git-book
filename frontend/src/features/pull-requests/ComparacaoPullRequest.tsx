@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useConsulta } from '../../api/useConsulta';
+import { StatePanel } from '../../shared/components/StatePanel';
 import { useAuth } from '../auth/AuthProvider';
 import { ComparacaoCapitulos } from './ComparacaoCapitulos';
 import { consultarAlteracoesPullRequest } from './pullRequests.api';
@@ -11,22 +12,46 @@ export function ComparacaoPullRequest({ idPullRequest }: { idPullRequest: string
   const { estado, repetir } = useConsulta(carregar, 'Não foi possível carregar as alterações.');
 
   return (
-    <section aria-labelledby="pr-alteracoes">
-      <h3 id="pr-alteracoes">Alterações por capítulo</h3>
-      {estado.tipo === 'carregando' && <p role="status">Carregando alterações…</p>}
-      {estado.tipo === 'erro' && <>
-        <p role="alert">{estado.mensagem}</p>
-        <button type="button" onClick={repetir}>Tentar novamente</button>
-      </>}
+    <section className="panel" aria-labelledby="pr-alteracoes">
+      <div className="card-head">
+        <h2 id="pr-alteracoes" className="section-title">Alterações por capítulo</h2>
+        {estado.tipo === 'pronto' && (
+          <span className="badge badge-info">{estado.dados.alteracoes.length} capítulo(s)</span>
+        )}
+      </div>
+
+      {estado.tipo === 'carregando' && (
+        <StatePanel tipo="loading" compacto mensagem="Carregando comparação de capítulos…" />
+      )}
+
+      {estado.tipo === 'erro' && (
+        <StatePanel
+          tipo="error"
+          compacto
+          mensagem={estado.mensagem}
+          acao={(
+            <button type="button" className="btn btn-primary btn-sm" onClick={repetir}>
+              Tentar novamente
+            </button>
+          )}
+        />
+      )}
+
       {estado.tipo === 'pronto' && (
         <>
-          <dl className="pr-metadados">
-            <dt>Versão base</dt>
-            <dd><code>{estado.dados.idCommitBase ?? 'Sem commit'}</code></dd>
-            <dt>Origem na abertura</dt>
-            <dd><code>{estado.dados.idCommitOrigem}</code></dd>
-            <dt>Main na abertura</dt>
-            <dd><code>{estado.dados.idCommitDestinoNaAbertura ?? 'Sem commit'}</code></dd>
+          <dl className="pr-meta-grid">
+            <div className="pr-meta-cell">
+              <dt>Versão base</dt>
+              <dd><code>{estado.dados.idCommitBase ? estado.dados.idCommitBase.slice(0, 8) : 'Sem commit'}</code></dd>
+            </div>
+            <div className="pr-meta-cell">
+              <dt>Origem na abertura</dt>
+              <dd><code>{estado.dados.idCommitOrigem.slice(0, 8)}</code></dd>
+            </div>
+            <div className="pr-meta-cell">
+              <dt>Main na abertura</dt>
+              <dd><code>{estado.dados.idCommitDestinoNaAbertura ? estado.dados.idCommitDestinoNaAbertura.slice(0, 8) : 'Sem commit'}</code></dd>
+            </div>
           </dl>
           <ComparacaoCapitulos alteracoes={estado.dados.alteracoes} />
         </>

@@ -1,0 +1,783 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T18:00:00-03:00",
+  "title": "Design System: Gitbook",
+  "extensions": {
+    "colorMeta": {
+      "deep-bordeaux": {
+        "role": "primary",
+        "displayName": "Deep Bordeaux",
+        "canonical": "#4D0909",
+        "tonalRamp": [
+          "oklch(16% 0.065 24)",
+          "oklch(22% 0.088 24)",
+          "oklch(28% 0.105 24)",
+          "oklch(38% 0.115 24)",
+          "oklch(50% 0.105 24)",
+          "oklch(66% 0.080 24)",
+          "oklch(83% 0.042 24)",
+          "oklch(94% 0.016 24)"
+        ]
+      },
+      "deep-bordeaux-hover": {
+        "role": "primary",
+        "displayName": "Deep Bordeaux Hover",
+        "canonical": "#3B0606",
+        "tonalRamp": [
+          "oklch(14% 0.055 24)",
+          "oklch(20% 0.075 24)",
+          "oklch(26% 0.095 24)",
+          "oklch(36% 0.105 24)",
+          "oklch(48% 0.095 24)",
+          "oklch(64% 0.072 24)",
+          "oklch(82% 0.038 24)",
+          "oklch(94% 0.014 24)"
+        ]
+      },
+      "deep-bordeaux-active": {
+        "role": "primary",
+        "displayName": "Deep Bordeaux Active",
+        "canonical": "#2A0206",
+        "tonalRamp": [
+          "oklch(13% 0.050 20)",
+          "oklch(18% 0.068 20)",
+          "oklch(25% 0.085 20)",
+          "oklch(36% 0.095 20)",
+          "oklch(48% 0.088 20)",
+          "oklch(64% 0.068 20)",
+          "oklch(82% 0.036 20)",
+          "oklch(94% 0.014 20)"
+        ]
+      },
+      "bordeaux-tint": {
+        "role": "primary",
+        "displayName": "Bordeaux Tint",
+        "canonical": "#F7E8EA",
+        "tonalRamp": [
+          "oklch(18% 0.045 12)",
+          "oklch(28% 0.060 12)",
+          "oklch(40% 0.068 12)",
+          "oklch(54% 0.065 12)",
+          "oklch(68% 0.052 12)",
+          "oklch(80% 0.038 12)",
+          "oklch(90% 0.022 12)",
+          "oklch(95% 0.012 12)"
+        ]
+      },
+      "bordeaux-border": {
+        "role": "primary",
+        "displayName": "Bordeaux Border",
+        "canonical": "#E5BBC2",
+        "tonalRamp": [
+          "oklch(18% 0.048 12)",
+          "oklch(28% 0.064 12)",
+          "oklch(40% 0.072 12)",
+          "oklch(54% 0.070 12)",
+          "oklch(68% 0.058 12)",
+          "oklch(80% 0.042 12)",
+          "oklch(90% 0.022 12)",
+          "oklch(95% 0.012 12)"
+        ]
+      },
+      "sage-writer": {
+        "role": "secondary",
+        "displayName": "Sage Writer",
+        "canonical": "#446E5C",
+        "tonalRamp": [
+          "oklch(17% 0.035 162)",
+          "oklch(26% 0.048 162)",
+          "oklch(37% 0.055 162)",
+          "oklch(49% 0.058 162)",
+          "oklch(61% 0.052 162)",
+          "oklch(74% 0.040 162)",
+          "oklch(86% 0.025 162)",
+          "oklch(95% 0.012 162)"
+        ]
+      },
+      "sage-writer-hover": {
+        "role": "secondary",
+        "displayName": "Sage Writer Hover",
+        "canonical": "#37594A",
+        "tonalRamp": [
+          "oklch(16% 0.032 162)",
+          "oklch(25% 0.044 162)",
+          "oklch(35% 0.050 162)",
+          "oklch(47% 0.054 162)",
+          "oklch(60% 0.048 162)",
+          "oklch(73% 0.038 162)",
+          "oklch(86% 0.022 162)",
+          "oklch(95% 0.010 162)"
+        ]
+      },
+      "sage-writer-bg": {
+        "role": "secondary",
+        "displayName": "Sage Writer Bg",
+        "canonical": "#EDF5F1",
+        "tonalRamp": [
+          "oklch(18% 0.028 160)",
+          "oklch(28% 0.038 160)",
+          "oklch(40% 0.044 160)",
+          "oklch(52% 0.045 160)",
+          "oklch(65% 0.038 160)",
+          "oklch(78% 0.028 160)",
+          "oklch(89% 0.018 160)",
+          "oklch(96% 0.010 160)"
+        ]
+      },
+      "sage-writer-border": {
+        "role": "secondary",
+        "displayName": "Sage Writer Border",
+        "canonical": "#C8DFD4",
+        "tonalRamp": [
+          "oklch(18% 0.030 160)",
+          "oklch(28% 0.040 160)",
+          "oklch(40% 0.046 160)",
+          "oklch(52% 0.046 160)",
+          "oklch(66% 0.040 160)",
+          "oklch(78% 0.030 160)",
+          "oklch(88% 0.020 160)",
+          "oklch(96% 0.010 160)"
+        ]
+      },
+      "sage-writer-text": {
+        "role": "secondary",
+        "displayName": "Sage Writer Text",
+        "canonical": "#2D5242",
+        "tonalRamp": [
+          "oklch(16% 0.032 162)",
+          "oklch(25% 0.044 162)",
+          "oklch(36% 0.052 162)",
+          "oklch(48% 0.054 162)",
+          "oklch(60% 0.048 162)",
+          "oklch(74% 0.038 162)",
+          "oklch(86% 0.022 162)",
+          "oklch(95% 0.010 162)"
+        ]
+      },
+      "soft-ochre": {
+        "role": "tertiary",
+        "displayName": "Soft Ochre",
+        "canonical": "#8C6B3E",
+        "tonalRamp": [
+          "oklch(18% 0.038 74)",
+          "oklch(28% 0.052 74)",
+          "oklch(40% 0.064 74)",
+          "oklch(54% 0.070 74)",
+          "oklch(66% 0.064 74)",
+          "oklch(78% 0.050 74)",
+          "oklch(89% 0.030 74)",
+          "oklch(96% 0.014 74)"
+        ]
+      },
+      "soft-ochre-hover": {
+        "role": "tertiary",
+        "displayName": "Soft Ochre Hover",
+        "canonical": "#75572F",
+        "tonalRamp": [
+          "oklch(17% 0.036 74)",
+          "oklch(27% 0.050 74)",
+          "oklch(38% 0.062 74)",
+          "oklch(50% 0.066 74)",
+          "oklch(63% 0.060 74)",
+          "oklch(76% 0.046 74)",
+          "oklch(88% 0.028 74)",
+          "oklch(96% 0.012 74)"
+        ]
+      },
+      "soft-ochre-bg": {
+        "role": "tertiary",
+        "displayName": "Soft Ochre Bg",
+        "canonical": "#F9F4EB",
+        "tonalRamp": [
+          "oklch(19% 0.026 80)",
+          "oklch(30% 0.038 80)",
+          "oklch(42% 0.046 80)",
+          "oklch(56% 0.050 80)",
+          "oklch(69% 0.045 80)",
+          "oklch(81% 0.034 80)",
+          "oklch(90% 0.020 80)",
+          "oklch(96% 0.010 80)"
+        ]
+      },
+      "soft-ochre-border": {
+        "role": "tertiary",
+        "displayName": "Soft Ochre Border",
+        "canonical": "#E8DCC8",
+        "tonalRamp": [
+          "oklch(19% 0.028 80)",
+          "oklch(30% 0.040 80)",
+          "oklch(42% 0.048 80)",
+          "oklch(56% 0.052 80)",
+          "oklch(69% 0.046 80)",
+          "oklch(81% 0.035 80)",
+          "oklch(90% 0.022 80)",
+          "oklch(96% 0.010 80)"
+        ]
+      },
+      "soft-ochre-text": {
+        "role": "tertiary",
+        "displayName": "Soft Ochre Text",
+        "canonical": "#6B4E26",
+        "tonalRamp": [
+          "oklch(17% 0.036 74)",
+          "oklch(27% 0.050 74)",
+          "oklch(38% 0.062 74)",
+          "oklch(50% 0.066 74)",
+          "oklch(63% 0.060 74)",
+          "oklch(76% 0.046 74)",
+          "oklch(88% 0.028 74)",
+          "oklch(96% 0.012 74)"
+        ]
+      },
+      "muted-crimson": {
+        "role": "tertiary",
+        "displayName": "Muted Crimson",
+        "canonical": "#944242",
+        "tonalRamp": [
+          "oklch(17% 0.048 22)",
+          "oklch(27% 0.068 22)",
+          "oklch(39% 0.086 22)",
+          "oklch(50% 0.095 22)",
+          "oklch(63% 0.082 22)",
+          "oklch(76% 0.060 22)",
+          "oklch(88% 0.034 22)",
+          "oklch(95% 0.014 22)"
+        ]
+      },
+      "muted-crimson-bg": {
+        "role": "tertiary",
+        "displayName": "Muted Crimson Bg",
+        "canonical": "#FDF0F0",
+        "tonalRamp": [
+          "oklch(18% 0.040 22)",
+          "oklch(28% 0.056 22)",
+          "oklch(40% 0.070 22)",
+          "oklch(53% 0.074 22)",
+          "oklch(66% 0.062 22)",
+          "oklch(78% 0.044 22)",
+          "oklch(89% 0.024 22)",
+          "oklch(96% 0.012 22)"
+        ]
+      },
+      "muted-crimson-border": {
+        "role": "tertiary",
+        "displayName": "Muted Crimson Border",
+        "canonical": "#E8C8C8",
+        "tonalRamp": [
+          "oklch(18% 0.042 22)",
+          "oklch(28% 0.058 22)",
+          "oklch(40% 0.072 22)",
+          "oklch(53% 0.076 22)",
+          "oklch(66% 0.064 22)",
+          "oklch(78% 0.046 22)",
+          "oklch(88% 0.026 22)",
+          "oklch(96% 0.012 22)"
+        ]
+      },
+      "muted-crimson-text": {
+        "role": "tertiary",
+        "displayName": "Muted Crimson Text",
+        "canonical": "#782D2D",
+        "tonalRamp": [
+          "oklch(16% 0.046 22)",
+          "oklch(26% 0.066 22)",
+          "oklch(38% 0.084 22)",
+          "oklch(49% 0.092 22)",
+          "oklch(62% 0.080 22)",
+          "oklch(75% 0.058 22)",
+          "oklch(87% 0.032 22)",
+          "oklch(95% 0.014 22)"
+        ]
+      },
+      "slate-info": {
+        "role": "tertiary",
+        "displayName": "Slate Info",
+        "canonical": "#4A6572",
+        "tonalRamp": [
+          "oklch(17% 0.024 232)",
+          "oklch(27% 0.034 232)",
+          "oklch(38% 0.040 232)",
+          "oklch(50% 0.042 232)",
+          "oklch(63% 0.038 232)",
+          "oklch(76% 0.028 232)",
+          "oklch(88% 0.018 232)",
+          "oklch(95% 0.008 232)"
+        ]
+      },
+      "slate-info-bg": {
+        "role": "tertiary",
+        "displayName": "Slate Info Bg",
+        "canonical": "#EDF2F5",
+        "tonalRamp": [
+          "oklch(18% 0.020 232)",
+          "oklch(28% 0.028 232)",
+          "oklch(40% 0.034 232)",
+          "oklch(52% 0.036 232)",
+          "oklch(65% 0.032 232)",
+          "oklch(78% 0.024 232)",
+          "oklch(89% 0.014 232)",
+          "oklch(96% 0.008 232)"
+        ]
+      },
+      "slate-info-border": {
+        "role": "tertiary",
+        "displayName": "Slate Info Border",
+        "canonical": "#C8D7DF",
+        "tonalRamp": [
+          "oklch(18% 0.022 232)",
+          "oklch(28% 0.030 232)",
+          "oklch(40% 0.036 232)",
+          "oklch(52% 0.038 232)",
+          "oklch(65% 0.034 232)",
+          "oklch(78% 0.026 232)",
+          "oklch(88% 0.016 232)",
+          "oklch(96% 0.008 232)"
+        ]
+      },
+      "slate-info-text": {
+        "role": "tertiary",
+        "displayName": "Slate Info Text",
+        "canonical": "#344852",
+        "tonalRamp": [
+          "oklch(16% 0.022 232)",
+          "oklch(26% 0.032 232)",
+          "oklch(37% 0.038 232)",
+          "oklch(49% 0.040 232)",
+          "oklch(62% 0.036 232)",
+          "oklch(75% 0.026 232)",
+          "oklch(87% 0.016 232)",
+          "oklch(95% 0.008 232)"
+        ]
+      },
+      "warm-cream": {
+        "role": "neutral",
+        "displayName": "Warm Cream",
+        "canonical": "#FFFCF6",
+        "tonalRamp": [
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8C8077",
+          "#CFC1AC",
+          "#E2D7C5",
+          "#FAF5EA",
+          "#FFFCF6"
+        ]
+      },
+      "warm-cream-subtle": {
+        "role": "neutral",
+        "displayName": "Warm Cream Subtle",
+        "canonical": "#EFE7D8",
+        "tonalRamp": [
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8C8077",
+          "#CFC1AC",
+          "#E2D7C5",
+          "#EFE7D8",
+          "#FFFCF6"
+        ]
+      },
+      "cream-surface": {
+        "role": "neutral",
+        "displayName": "Cream Surface",
+        "canonical": "#FAF5EA",
+        "tonalRamp": [
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8C8077",
+          "#CFC1AC",
+          "#E8DEC9",
+          "#FAF5EA",
+          "#FFFCF6"
+        ]
+      },
+      "cream-surface-hover": {
+        "role": "neutral",
+        "displayName": "Cream Surface Hover",
+        "canonical": "#F2EBDC",
+        "tonalRamp": [
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8C8077",
+          "#CFC1AC",
+          "#E8DEC9",
+          "#F2EBDC",
+          "#FFFCF6"
+        ]
+      },
+      "cream-surface-active": {
+        "role": "neutral",
+        "displayName": "Cream Surface Active",
+        "canonical": "#E8DEC9",
+        "tonalRamp": [
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8C8077",
+          "#CFC1AC",
+          "#E2D7C5",
+          "#E8DEC9",
+          "#FFFCF6"
+        ]
+      },
+      "cream-surface-secondary": {
+        "role": "neutral",
+        "displayName": "Cream Surface Secondary",
+        "canonical": "#EFE7D7",
+        "tonalRamp": [
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8C8077",
+          "#CFC1AC",
+          "#E2D7C5",
+          "#EFE7D7",
+          "#FFFCF6"
+        ]
+      },
+      "mineral-sand": {
+        "role": "neutral",
+        "displayName": "Mineral Sand",
+        "canonical": "#E2D7C5",
+        "tonalRamp": [
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8E7868",
+          "#CFC1AC",
+          "#E2D7C5",
+          "#EBE1D2",
+          "#FFFCF6"
+        ]
+      },
+      "mineral-sand-subtle": {
+        "role": "neutral",
+        "displayName": "Mineral Sand Subtle",
+        "canonical": "#EBE1D2",
+        "tonalRamp": [
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8E7868",
+          "#CFC1AC",
+          "#E2D7C5",
+          "#EBE1D2",
+          "#FFFCF6"
+        ]
+      },
+      "mineral-sand-hover": {
+        "role": "neutral",
+        "displayName": "Mineral Sand Hover",
+        "canonical": "#CFC1AC",
+        "tonalRamp": [
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8E7868",
+          "#CFC1AC",
+          "#E2D7C5",
+          "#EBE1D2",
+          "#FFFCF6"
+        ]
+      },
+      "mineral-sand-strong": {
+        "role": "neutral",
+        "displayName": "Mineral Sand Strong",
+        "canonical": "#8E7868",
+        "tonalRamp": [
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8E7868",
+          "#B5A292",
+          "#CFC1AC",
+          "#E2D7C5",
+          "#FAF5EA"
+        ]
+      },
+      "warm-espresso": {
+        "role": "neutral",
+        "displayName": "Warm Espresso",
+        "canonical": "#2B2320",
+        "tonalRamp": [
+          "#1B1513",
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8C8077",
+          "#CFC1AC",
+          "#EFE7D8",
+          "#FFFCF6"
+        ]
+      },
+      "warm-taupe": {
+        "role": "neutral",
+        "displayName": "Warm Taupe",
+        "canonical": "#6E635C",
+        "tonalRamp": [
+          "#1B1513",
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8C8077",
+          "#CFC1AC",
+          "#EFE7D8",
+          "#FFFCF6"
+        ]
+      },
+      "warm-stone": {
+        "role": "neutral",
+        "displayName": "Warm Stone",
+        "canonical": "#8C8077",
+        "tonalRamp": [
+          "#1B1513",
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8C8077",
+          "#CFC1AC",
+          "#EFE7D8",
+          "#FFFCF6"
+        ]
+      },
+      "inverse-white": {
+        "role": "neutral",
+        "displayName": "Inverse White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#2B2320",
+          "#4A3F39",
+          "#6E635C",
+          "#8C8077",
+          "#CFC1AC",
+          "#EFE7D8",
+          "#FFFCF6",
+          "#FFFFFF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Serif",
+        "purpose": "Títulos principais de página, cabeçalhos de obra e telas de entrada em voz editorial."
+      },
+      "headline": {
+        "displayName": "Headline Serif",
+        "purpose": "Títulos de capítulos no editor/leitor e cabeçalhos de versões históricas."
+      },
+      "title": {
+        "displayName": "Card & Panel Title",
+        "purpose": "Títulos de cards de livros, painéis laterais e diálogos modais."
+      },
+      "body": {
+        "displayName": "Body Sans",
+        "purpose": "Prosa de interface, descrições de obras, alertas e corpo de formulários."
+      },
+      "label": {
+        "displayName": "UI Label",
+        "purpose": "Botões, rótulos de campo, abas de navegação, pílulas de filtro e badges."
+      },
+      "mono": {
+        "displayName": "Technical Mono",
+        "purpose": "Nomes de branches, hashes curtos de commits, ordem de capítulos e trechos inline de código."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-sm",
+        "value": "0 1px 3px rgba(43, 36, 33, 0.04), 0 1px 2px rgba(43, 36, 33, 0.02)",
+        "purpose": "Elevação sutil em hover de controles compactos e cartões interativos."
+      },
+      {
+        "name": "shadow-md",
+        "value": "0 4px 12px rgba(43, 36, 33, 0.05), 0 1px 3px rgba(43, 36, 33, 0.02)",
+        "purpose": "Elevação moderada em hover de cards de obra e cabeçalhos fixos ao rolar."
+      },
+      {
+        "name": "shadow-lg",
+        "value": "0 10px 24px rgba(77, 9, 9, 0.06), 0 3px 8px rgba(43, 36, 33, 0.03)",
+        "purpose": "Menus suspensos, popovers e notificações toast flutuantes."
+      },
+      {
+        "name": "shadow-xl",
+        "value": "0 20px 40px rgba(77, 9, 9, 0.08), 0 6px 16px rgba(43, 36, 33, 0.04)",
+        "purpose": "Diálogos modais sobre backdrop escuro quente."
+      },
+      {
+        "name": "shadow-glow-primary",
+        "value": "0 4px 16px rgba(77, 9, 9, 0.15)",
+        "purpose": "Realce discreto no hover de CTAs primários em Deep Bordeaux."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-fast",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Feedback imediato em botões, links, abas e pílulas de filtro."
+      },
+      {
+        "name": "transition-normal",
+        "value": "200ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Transição padrão para elevação de cards, bordas de inputs e revelação de painéis."
+      },
+      {
+        "name": "transition-slow",
+        "value": "300ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Entrada e saída suaves de modais e overlays."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce) { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }",
+        "purpose": "Garante conforto vestibular removendo deslocamentos e durações de animação quando solicitado."
+      }
+    ],
+    "breakpoints": [
+      { "name": "xs", "value": "360px" },
+      { "name": "mobile", "value": "375px" },
+      { "name": "sm", "value": "600px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "900px" },
+      { "name": "xl", "value": "1024px" },
+      { "name": "2xl", "value": "1280px" },
+      { "name": "wide", "value": "1440px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal da tela em Deep Bordeaux com resposta contida e foco acessível.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Registrar commit</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-block-size: 2.5rem; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm, 6px); border: 1px solid var(--color-primary, #4D0909); background: var(--color-primary, #4D0909); color: var(--color-text-inverse, #FFFFFF); font-family: var(--font-family-base, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background: var(--color-primary-hover, #3B0606); border-color: var(--color-primary-hover, #3B0606); box-shadow: var(--shadow-glow-primary, 0 4px 16px rgba(77, 9, 9, 0.15)); } .ds-btn-primary:active { background: var(--color-primary-active, #2A0206); } .ds-btn-primary:focus-visible { outline: 3px solid var(--color-primary, #4D0909); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ação auxiliar em Warm Cream com borda Mineral Sand Strong.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Ver histórico</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-block-size: 2.5rem; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm, 6px); border: 1px solid var(--color-border-strong, #8E7868); background: var(--color-bg, #FFFCF6); color: var(--color-text, #2B2320); font-family: var(--font-family-base, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-secondary:hover { background: var(--color-surface-hover, #F2EBDC); border-color: var(--color-text-muted, #6E635C); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--color-primary, #4D0909); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Ação destrutiva contida em Muted Crimson pastel para exclusões e rejeições.",
+      "html": "<button type=\"button\" class=\"ds-btn-danger\">Remover capítulo</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-block-size: 2.5rem; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm, 6px); border: 1px solid var(--color-status-rejected-border, #E8C8C8); background: var(--color-status-rejected-bg, #FDF0F0); color: var(--color-status-rejected-text, #782D2D); font-family: var(--font-family-base, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-danger:hover { background: #F9DEDE; border-color: var(--color-status-rejected, #944242); } .ds-btn-danger:focus-visible { outline: 3px solid var(--color-primary, #4D0909); outline-offset: 2px; }"
+    },
+    {
+      "name": "Role & Status Badges",
+      "kind": "chip",
+      "refersTo": "badge-gestor",
+      "description": "Badges em formato pílula que identificam os três papéis da obra e os estados editoriais.",
+      "html": "<div class=\"ds-badge-row\"><span class=\"ds-badge ds-badge-gestor\">Gestor</span><span class=\"ds-badge ds-badge-escritor\">Escritor</span><span class=\"ds-badge ds-badge-revisor\">Revisor</span><span class=\"ds-badge ds-badge-info\">Somente leitura (main)</span></div>",
+      "css": ".ds-badge-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; } .ds-badge { display: inline-flex; align-items: center; padding: 0.15rem 0.55rem; border-radius: var(--radius-full, 9999px); border: 1px solid transparent; font-family: var(--font-family-base, system-ui, sans-serif); font-size: 0.78rem; font-weight: 600; white-space: nowrap; } .ds-badge-gestor { color: var(--color-role-gestor-text, #4D0909); background: var(--color-role-gestor-bg, #F6E6E8); border-color: var(--color-role-gestor-border, #E5BBC2); } .ds-badge-escritor { color: var(--color-role-escritor-text, #2D5242); background: var(--color-role-escritor-bg, #EDF5F1); border-color: var(--color-role-escritor-border, #C8DFD4); } .ds-badge-revisor { color: var(--color-role-revisor-text, #6B4E26); background: var(--color-role-revisor-bg, #F9F4EB); border-color: var(--color-role-revisor-border, #E8DCC8); } .ds-badge-info { color: var(--color-status-info-text, #344852); background: var(--color-status-info-bg, #EDF2F5); border-color: var(--color-status-info-border, #C8D7DF); }"
+    },
+    {
+      "name": "Editorial Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo de entrada em Warm Cream com rótulo semibold e foco de alta visibilidade.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-commit-msg\">Mensagem do commit</label><input id=\"ds-commit-msg\" class=\"ds-input\" type=\"text\" placeholder=\"Ex.: Revisa abertura do capítulo 2\" /></div>",
+      "css": ".ds-field { display: grid; gap: 0.35rem; max-inline-size: 24rem; font-family: var(--font-family-base, system-ui, sans-serif); } .ds-label { font-size: 0.9rem; font-weight: 600; color: var(--color-text, #2B2320); } .ds-input { min-block-size: 2.5rem; padding: 0.55rem 0.75rem; border: 1px solid var(--color-border-strong, #8E7868); border-radius: var(--radius-sm, 6px); background: var(--color-bg, #FFFCF6); color: var(--color-text, #2B2320); font: inherit; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-input::placeholder { color: var(--color-text-subtle, #8C8077); } .ds-input:hover { border-color: var(--color-text-muted, #6E635C); } .ds-input:focus-visible { outline: 3px solid var(--color-primary, #4D0909); outline-offset: 2px; border-color: var(--color-primary, #4D0909); }"
+    },
+    {
+      "name": "Book Catalog Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Card editorial plano em repouso que eleva discretamente com sombra quente no hover.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card-head\"><h3 class=\"ds-card-title\">Crônicas da Encadernação</h3><span class=\"ds-card-role\">Gestor</span></div><p class=\"ds-card-desc\">Coletânea colaborativa com branches de revisão por capítulo e histórico imutável.</p><div class=\"ds-card-foot\"><span class=\"ds-card-meta\">Branch oficial: <code>main</code></span><a href=\"#obra\" class=\"ds-card-link\">Abrir obra</a></div></article>",
+      "css": ".ds-card { display: flex; flex-direction: column; gap: 0.75rem; max-inline-size: 24rem; padding: 1.25rem; background: var(--color-surface, #FAF5EA); border: 1px solid var(--color-border, #E2D7C5); border-radius: var(--radius-lg, 14px); color: var(--color-text, #2B2320); font-family: var(--font-family-base, system-ui, sans-serif); transition: border-color 200ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-card:hover { border-color: var(--color-border-hover, #CFC1AC); box-shadow: var(--shadow-md, 0 4px 12px rgba(43, 36, 33, 0.05), 0 1px 3px rgba(43, 36, 33, 0.02)); } .ds-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; } .ds-card-title { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 1.15rem; font-weight: 700; line-height: 1.3; } .ds-card-role { padding: 0.15rem 0.55rem; border-radius: 9999px; font-size: 0.78rem; font-weight: 600; color: var(--color-role-gestor-text, #4D0909); background: var(--color-role-gestor-bg, #F6E6E8); border: 1px solid var(--color-role-gestor-border, #E5BBC2); } .ds-card-desc { margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--color-text-muted, #6E635C); } .ds-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border-subtle, #EBE1D2); font-size: 0.85rem; } .ds-card-meta { color: var(--color-text-muted, #6E635C); } .ds-card-meta code { font-family: var(--font-family-mono, ui-monospace, monospace); padding: 0.1rem 0.35rem; border-radius: 4px; background: var(--color-bg-subtle, #EFE7D8); color: var(--color-text, #2B2320); } .ds-card-link { color: var(--color-primary, #4D0909); font-weight: 600; text-decoration: none; } .ds-card-link:hover { text-decoration: underline; } .ds-card-link:focus-visible { outline: 3px solid var(--color-primary, #4D0909); outline-offset: 2px; border-radius: 4px; }"
+    },
+    {
+      "name": "Book Area Navigation Tabs",
+      "kind": "nav",
+      "refersTo": "nav-tab",
+      "description": "Faixa de navegação da obra com sublinhado ativo em Deep Bordeaux e rolagem horizontal segura.",
+      "html": "<nav class=\"ds-tabs\" aria-label=\"Seções da obra\"><a href=\"#editor\" class=\"ds-tab ds-tab-active\" aria-current=\"page\">Editor</a><a href=\"#historico\" class=\"ds-tab\">Histórico</a><a href=\"#prazos\" class=\"ds-tab\">Prazos</a><a href=\"#prs\" class=\"ds-tab\">Pull Requests</a></nav>",
+      "css": ".ds-tabs { display: flex; gap: 0.25rem; overflow-x: auto; background: var(--color-bg, #FFFCF6); border-bottom: 1px solid var(--color-border, #E2D7C5); font-family: var(--font-family-base, system-ui, sans-serif); } .ds-tab { display: inline-flex; align-items: center; min-block-size: 2.75rem; padding: 0.5rem 0.9rem; color: var(--color-text-muted, #6E635C); text-decoration: none; font-size: 0.9375rem; font-weight: 600; border-bottom: 2px solid transparent; white-space: nowrap; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-tab:hover { color: var(--color-text, #2B2320); background: var(--color-surface, #FAF5EA); } .ds-tab-active { color: var(--color-primary, #4D0909); border-bottom-color: var(--color-primary, #4D0909); } .ds-tab:focus-visible { outline: 3px solid var(--color-primary, #4D0909); outline-offset: -3px; }"
+    },
+    {
+      "name": "Protected Main Branch Banner",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Banner informativo em Slate Info que explica a proteção da branch oficial main com CTA de branch de trabalho.",
+      "html": "<div class=\"ds-banner\" role=\"status\"><p class=\"ds-banner-text\">A branch <code class=\"ds-code\">main</code> representa a versão oficial da obra e só é atualizada pela aprovação de um Pull Request.</p><button type=\"button\" class=\"ds-banner-cta\">Criar branch de trabalho</button></div>",
+      "css": ".ds-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1rem; border-radius: var(--radius-md, 10px); border: 1px solid var(--color-status-info-border, #C8D7DF); background: var(--color-status-info-bg, #EDF2F5); color: var(--color-status-info-text, #344852); font-family: var(--font-family-base, system-ui, sans-serif); font-size: 0.9375rem; } .ds-banner-text { margin: 0; line-height: 1.5; } .ds-code { font-family: var(--font-family-mono, ui-monospace, monospace); font-size: 0.85em; padding: 0.1rem 0.35rem; border-radius: 4px; background: var(--color-bg-subtle, #EFE7D8); color: var(--color-text, #2B2320); } .ds-banner-cta { min-block-size: 2.35rem; padding: 0.45rem 0.9rem; border-radius: var(--radius-sm, 6px); border: 1px solid var(--color-primary, #4D0909); background: var(--color-primary, #4D0909); color: var(--color-text-inverse, #FFFFFF); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-banner-cta:hover { background: var(--color-primary-hover, #3B0606); } .ds-banner-cta:focus-visible { outline: 3px solid var(--color-primary, #4D0909); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Ateliê Editorial",
+    "overview": "O sistema visual do Gitbook traduz a calma de uma mesa de escrita e revisão literária para um fluxo de versionamento rigoroso inspirado no Git. A interface combina a leveza tátil de papel creme quente (Warm Cream e Cream Surface) com o peso autoral do bordô profundo (Deep Bordeaux), criando um ambiente de concentração prolongada para escrever capítulos, comparar versões e decidir Pull Requests sem fadiga ocular.\n\nA densidade visual é equilibrada e funcional: painéis e listas organizam metadados de branches, hashes de commits, prazos e papéis com clareza estrutural, mas sem ruído decorativo. O sistema rejeita expressamente o branco puro (#FFFFFF) como fundo de página ou card, gradientes neon, sombras frias azuladas ou pretas puras, estéticas de dashboard SaaS genérico (roxo/azul elétrico) e animações chamativas ou elásticas que ignorem prefers-reduced-motion.",
+    "keyCharacteristics": [
+      "Papel quente, nunca hospitalar: toda a hierarquia de fundo e cartões vive na família Warm Cream, reservando o branco puro exclusivamente para texto inverso sobre Deep Bordeaux.",
+      "Sotaque editorial contido: Deep Bordeaux conduz a marca, a ação primária e o estado ativo, enquanto tons pastéis desaturados diferenciam papéis (Gestor, Escritor, Revisor) e estados de revisão sem competir pelo foco.",
+      "Refinado e contido na interação: superfícies repousam planas com bordas minerais de 1px, ganhando sombra quente sutil apenas ao interagir ou elevar camadas flutuantes (modais e menus).",
+      "Clareza de estado e acessibilidade nativa: foco de teclado inequívoco, contraste sólido em texto café/carvão quente e mensagens de estado (carregamento, vazio, validação, conflito e erro) sempre independentes de cor isolada."
+    ],
+    "rules": [
+      {
+        "name": "The No Pure White Canvas Rule",
+        "body": "Nunca use inverse-white (#FFFFFF) como fundo de página, card, modal ou campo de texto. Toda superfície clara pertence à família Warm Cream (warm-cream e cream-surface); o branco puro existe apenas como tinta inversa sobre deep-bordeaux.",
+        "section": "colors"
+      },
+      {
+        "name": "The Bordeaux Restraint Rule",
+        "body": "Deep Bordeaux deve ocupar no máximo cerca de 10% da área visível de qualquer tela — reservado para a marca, a ação principal, o indicador de aba ativa e o papel Gestor. Sua escassez preserva a serenidade do ateliê editorial.",
+        "section": "colors"
+      },
+      {
+        "name": "The Role & State Consistency Rule",
+        "body": "Cada cor semântica carrega significado fixo em todo o produto: Deep Bordeaux = Gestor/ação primária, Sage Writer = Escritor/aprovado/adição no diff, Soft Ochre = Revisor/pendente/aviso, Muted Crimson = erro/rejeição/remoção e Slate Info = aviso informativo. Toda informação de estado deve ser acompanhada por rótulo textual claro (RNF-06).",
+        "section": "colors"
+      },
+      {
+        "name": "The Editorial Serif Voice Rule",
+        "body": "Use Georgia (serifa) exclusivamente para a voz editorial: marca Gitbook, títulos de página, títulos de obras/capítulos e cabeçalhos de leitura histórica. Controles de UI, formulários, botões e tabelas usam sempre a fonte sans-serif para manter escaneabilidade rápida.",
+        "section": "typography"
+      },
+      {
+        "name": "The Monospace Technical Anchor Rule",
+        "body": "Identificadores de versionamento — nomes de branch, hashes de commit e índices de ordem de capítulo — devem sempre usar a pilha monoespaçada para separar visualmente o que é metadado técnico de Git do texto literário.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero Horizontal Bleed Rule",
+        "body": "Toda tela deve operar sem rolagem horizontal global de 360px a 1440px+. Quando um elemento for naturalmente largo (como barra de abas ou comparação de capítulos), a rolagem deve ficar confinada ao próprio contêiner, nunca empurrando o body.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Cards, painéis e barras de navegação são planos em repouso — sustentados por contraste tonal creme e bordas 1px em Mineral Sand. Sombras só aparecem em resposta a estado (hover em elementos clicáveis) ou em camadas genuinamente flutuantes (dropdowns, modais e toasts).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Warm Shadow Tint Rule",
+        "body": "Toda sombra do sistema deve ser tingida com a base café (rgba(43, 36, 33, ...)) ou bordô (rgba(77, 9, 9, ...)). Sombras cinza-frias ou preto puro (rgba(0, 0, 0, ...)) sujam a superfície Warm Cream e são proibidas.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do usar exclusivamente os tokens semânticos de docs/prototype/css/tokens.css (e consolidar desvios pontuais em frontend/src/styles/global.css ou CSS de features para a fonte canônica de tokens sem alterar a paleta).",
+      "Do manter a hierarquia tonal Warm Cream (fundo de página e interior de campos) → Cream Surface (cards, painéis, topbar e modais) com bordas 1px em Mineral Sand.",
+      "Do preservar a separação tipográfica: Georgia para títulos editoriais/marca, sans-serif para controles e leitura de interface, e monoespaçada para branches, hashes e ordenação de capítulos.",
+      "Do aplicar transições sutis (150ms–200ms cubic-bezier(0.4, 0, 0.2, 1)) e sempre incluir @media (prefers-reduced-motion: reduce) para desativar animações e deslocamentos quando solicitado pelo usuário.",
+      "Do garantir estados explícitos de carregamento, vazio, validação e erro com texto claro (nunca dependendo apenas de cor) e foco visível de teclado (3px solid Deep Bordeaux) em todos os elementos interativos.",
+      "Do validar todo ajuste visual em 375px (mobile), 768px (tablet) e 1440px (desktop) garantindo zero overflow horizontal global (RNF-07)."
+    ],
+    "donts": [
+      "Don't usar branco puro (#FFFFFF) como fundo de página, card, modal ou campo de texto — reserve inverse-white exclusivamente para texto/ícones sobre Deep Bordeaux.",
+      "Don't introduzir cores fora da paleta Warm Cream & Bordô (como azuis elétricos, roxos de SaaS genérico, verdes neon ou cinzas frios azulados) nem gradientes chamativos.",
+      "Don't aplicar sombras pretas puras (rgba(0, 0, 0, ...)) ou elevar todos os cards em repouso; respeite The Flat-By-Default Rule e The Warm Shadow Tint Rule.",
+      "Don't usar animações elásticas (bounce/spring exagerado), transições lentas que atrasem o fluxo de escrita ou efeitos visuais que ignorem prefers-reduced-motion.",
+      "Don't aplicar Deep Bordeaux em grandes blocos de fundo ou em múltiplos botões competindo pela mesma hierarquia na tela — respeite The Bordeaux Restraint Rule.",
+      "Don't mascarar erros de API ou conflitos de versão (409) como estado vazio ou descartar silenciosamente o rascunho do escritor."
+    ]
+  }
+}

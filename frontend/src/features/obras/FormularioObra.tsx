@@ -17,6 +17,8 @@ export function FormularioObra({ inicial, salvar, aoSalvar, aoCancelar }: Props)
   const [enviando, definirEnviando] = useState(false);
   const envio = useRef<AbortController | null>(null);
   const campoTitulo = useRef<HTMLInputElement>(null);
+  const idTitulo = useId();
+  const idDescricao = useId();
   const idErro = useId();
   const tituloInvalido = erro?.campo === 'titulo';
 
@@ -53,29 +55,56 @@ export function FormularioObra({ inicial, salvar, aoSalvar, aoCancelar }: Props)
   }
 
   return (
-    <form className="obra-form" onSubmit={(evento) => void enviar(evento)}>
+    <form className="editorial-form" onSubmit={(evento) => void enviar(evento)} noValidate>
       <fieldset disabled={enviando}>
-        <label>
-          Título
-          <input ref={campoTitulo} value={titulo} maxLength={150} required
-            aria-invalid={tituloInvalido || undefined} aria-describedby={tituloInvalido ? idErro : undefined}
+        <div className="field">
+          <label htmlFor={idTitulo}>Título da obra</label>
+          <input
+            id={idTitulo}
+            ref={campoTitulo}
+            className="input"
+            value={titulo}
+            maxLength={150}
+            required
+            placeholder="Ex.: Cadernos do Atlântico"
+            aria-invalid={tituloInvalido || undefined}
+            aria-describedby={tituloInvalido ? idErro : undefined}
             onChange={(evento) => {
               definirTitulo(evento.target.value);
               if (tituloInvalido) definirErro(null);
-            }} />
-        </label>
-        <label>
-          Descrição (opcional)
-          <textarea value={descricao} rows={5} onChange={(evento) => definirDescricao(evento.target.value)} />
-        </label>
-        <div className="obra-acoes">
-          <button type="submit" className="obra-primario">
+            }}
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor={idDescricao}>Sinopse ou descrição (opcional)</label>
+          <textarea
+            id={idDescricao}
+            className="textarea"
+            value={descricao}
+            rows={5}
+            placeholder="Resuma o tema, o público ou a proposta editorial desta obra…"
+            onChange={(evento) => definirDescricao(evento.target.value)}
+          />
+        </div>
+
+        {erro && (
+          <div id={idErro} className="alert alert-error" role="alert">
+            {erro.mensagem}
+          </div>
+        )}
+
+        <div className="actions-row">
+          <button type="submit" className="btn btn-primary" disabled={enviando}>
             {enviando ? 'Salvando…' : inicial ? 'Salvar alterações' : 'Criar obra'}
           </button>
-          {aoCancelar && <button type="button" onClick={aoCancelar}>Cancelar</button>}
+          {aoCancelar && (
+            <button type="button" className="btn btn-secondary" onClick={aoCancelar} disabled={enviando}>
+              Cancelar
+            </button>
+          )}
         </div>
       </fieldset>
-      {erro && <p id={idErro} role="alert">{erro.mensagem}</p>}
     </form>
   );
 }

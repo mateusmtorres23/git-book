@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
 import { useMutacao } from '../../api/useMutacao';
+import { StatePanel } from '../../shared/components/StatePanel';
 import { useAuth } from '../auth/AuthProvider';
+import type { ContextoObra } from '../books/useBookContext';
 import { listarColaboracoesDaObra } from '../obras/obras.api';
 import type { PapelObra } from '../obras/obras.api';
 import { DecisaoPullRequest } from '../pull-requests/DecisaoPullRequest';
@@ -14,11 +16,23 @@ import { podeRetirarSugestao } from './regrasSugestao';
 import { criarSugestao, listarSugestoes, retirarSugestao } from './sugestoes.api';
 import type { DadosSugestao, Sugestao } from './sugestoes.api';
 
-export function RevisaoEditorial({ idLivro, idUsuario, papel, proposta, aoDecidir }: {
+export function RevisaoEditorial({
+  idLivro,
+  idUsuario,
+  papel,
+  proposta,
+  nomeOrigem,
+  nomeDestino,
+  contexto,
+  aoDecidir,
+}: {
   idLivro: string;
   idUsuario: string;
   papel: PapelObra;
   proposta: PullRequest;
+  nomeOrigem: string;
+  nomeDestino: string;
+  contexto: ContextoObra;
   aoDecidir: (resultado: ResultadoDaDecisao) => void;
 }) {
   const { api } = useAuth();
@@ -41,7 +55,7 @@ export function RevisaoEditorial({ idLivro, idUsuario, papel, proposta, aoDecidi
 
   function criar(dados: DadosSugestao, limpar: () => void) {
     void executar((signal) => criarSugestao(api, idPullRequest, dados, signal), (sugestao) => {
-      registrar(sugestao, 'Sugestão criada.');
+      registrar(sugestao, 'Sugestão registrada.');
       limpar();
     });
   }
@@ -52,35 +66,102 @@ export function RevisaoEditorial({ idLivro, idUsuario, papel, proposta, aoDecidi
   }
 
   const pendentes = estado.tipo === 'pronto' && estado.dados.some((sugestao) => sugestao.status === 'PENDENTE');
-  const bloqueioAprovacao = pendentes ? 'Sugestões pendentes bloqueiam a aprovação.'
-    : estado.tipo === 'carregando' || emAndamento ? 'Aguarde a verificação das sugestões.' : null;
+  const bloqueioAprovacao = pendentes
+    ? 'Sugestões pendentes bloqueiam a aprovação deste Pull Request.'
+    : estado.tipo === 'carregando' || emAndamento
+      ? 'Aguarde a verificação das sugestões.'
+      : null;
 
   return (
     <>
-      <section aria-label="Sugestões de revisão">
-        <header className="obra-acoes pr-cabecalho">
-          <h3>Sugestões de revisão</h3>
-          <button type="button" disabled={emAndamento || estado.tipo === 'carregando'} onClick={() => {
-            definirConfirmacao('');
-            repetir();
-            equipe.repetir();
-          }}>Atualizar sugestões</button>
-        </header>
-        {estado.tipo === 'carregando' && <p role="status">Carregando sugestões…</p>}
-        {estado.tipo === 'erro' && <p role="alert">{estado.mensagem}</p>}
-        {equipe.estado.tipo === 'erro' && <p role="alert">{equipe.estado.mensagem}</p>}
-        {erro && <p role="alert">{erro}</p>}
-        <p className="pr-resultado" role="status">{emAndamento ? 'Atualizando sugestões…' : confirmacao}</p>
-        {estado.tipo === 'pronto' && <ListaSugestoes sugestoes={estado.dados} aoRetirar={retirar}
-          desabilitado={emAndamento} podeRetirar={(sugestao) => podeRetirarSugestao(sugestao, status, papel,
-            idUsuario, equipe.estado.tipo === 'pronto' ? equipe.estado.dados : null)} />}
+      <section className="panel" aria-labelledby="titulo-sugestoes-revisao">
+        <div className="card-head">
+          <div>
+            <h2 id="titulo-sugestoes-revisao" className="section-title">Sugestões de revisão</h2>
+            <p className="muted-text">
+              Apontamentos sobre trechos específicos dos capítulos submetidos neste Pull Request.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm btn-with-icon"
+            disabled={emAndamento || estado.tipo === 'carregando'}
+            onClick={() => {
+              definirConfirmacao('');
+              repetir();
+              equipe.repetir();
+            }}
+          >
+            <span>{estado.tipo === 'carregando' ? 'Atualizando…' : 'Atualizar sugestões'}</span>
+            <svg
+              className={estado.tipo === 'carregando' ? 'reload-icon is-spinning' : 'reload-icon'}
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+
+        {estado.tipo === 'carregando' && (
+          <StatePanel tipo="loading" compacto mensagem="Carregando sugestões…" />
+        )}
+        {estado.tipo === 'erro' && (
+          <div className="alert alert-error" role="alert">{estado.mensagem}</div>
+        )}
+        {equipe.estado.tipo === 'erro' && (
+          <div className="alert alert-error" role="alert">{equipe.estado.mensagem}</div>
+        )}
+        {erro && <div className="alert alert-error" role="alert">{erro}</div>}
+        {(emAndamento || confirmacao) && (
+          <div className="alert alert-success" role="status">
+            {emAndamento ? 'Atualizando sugestões…' : confirmacao}
+          </div>
+        )}
+
+        {estado.tipo === 'pronto' && (
+          <ListaSugestoes
+            sugestoes={estado.dados}
+            obterNomeUsuario={contexto.obterNomeUsuario}
+            aoRetirar={retirar}
+            desabilitado={emAndamento}
+            podeRetirar={(sugestao) => podeRetirarSugestao(
+              sugestao,
+              status,
+              papel,
+              idUsuario,
+              equipe.estado.tipo === 'pronto' ? equipe.estado.dados : null,
+            )}
+          />
+        )}
+
         {status === 'ABERTA' && papel === 'REVISOR' && (
-          <NovaSugestao idPullRequest={idPullRequest}
-            enviando={emAndamento || estado.tipo !== 'pronto'} aoCriar={criar} />
+          <NovaSugestao
+            idPullRequest={idPullRequest}
+            enviando={emAndamento || estado.tipo !== 'pronto'}
+            aoCriar={criar}
+          />
         )}
       </section>
+
       {podeDecidirPullRequest(papel, status) && (
-        <DecisaoPullRequest idPullRequest={idPullRequest} aoDecidir={aoDecidir} bloqueioAprovacao={bloqueioAprovacao} />
+        <DecisaoPullRequest
+          idPullRequest={idPullRequest}
+          tituloProposta={proposta.titulo}
+          nomeOrigem={nomeOrigem}
+          nomeDestino={nomeDestino}
+          aoDecidir={aoDecidir}
+          bloqueioAprovacao={bloqueioAprovacao}
+        />
       )}
     </>
   );
