@@ -1,8 +1,13 @@
 import type { AlteracaoCapitulo, PullRequest } from './pullRequests.api';
+import type { PapelObra } from '../obras/obras.api';
 
 export const rotulosSituacao: Record<PullRequest['status'], string> = {
   ABERTA: 'Aberta', REJEITADA: 'Rejeitada', MERGEADA: 'Integrada',
 };
+
+export function podeDecidirPullRequest(papel: PapelObra, status: PullRequest['status']) {
+  return status === 'ABERTA' && (papel === 'GESTOR' || papel === 'REVISOR');
+}
 
 const formatadorData = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
