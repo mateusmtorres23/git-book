@@ -3,8 +3,10 @@ import type { MouseEvent } from 'react';
 import { useAuth } from '../features/auth/AuthProvider';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
+import { AreaObraPage } from '../features/obras/AreaObraPage';
+import { NovaObraPage } from '../features/obras/NovaObraPage';
 import { HomePage } from '../pages/HomePage';
-import { destinoDepoisDoLogin, lerRotaObra } from './rotas';
+import { caminhoNovaObra, caminhoObra, destinoDepoisDoLogin, lerRotaObra } from './rotas';
 
 const caminhoCadastro = '/cadastro';
 const caminhoLogin = '/login';
@@ -81,6 +83,13 @@ export function App() {
     definirNavegacao(lerNavegacao());
   }
 
+  function abrirObraCriada(idLivro: string) {
+    if (window.location.pathname !== caminho) return;
+
+    window.history.replaceState(null, '', caminhoObra(idLivro));
+    definirNavegacao(lerNavegacao());
+  }
+
   if (caminho === caminhoCadastro) {
     return <RegisterPage aoCadastrar={abrirLoginAposCadastro} />;
   }
@@ -98,14 +107,12 @@ export function App() {
   }
 
   if (verificacao.tipo === 'autenticado') {
+    if (caminho.replace(/\/$/, '') === caminhoNovaObra) {
+      return <NovaObraPage seguirLink={seguirLink} aoCriar={abrirObraCriada} />;
+    }
     const rota = lerRotaObra(caminho, busca);
     if (rota) {
-      return (
-        <main>
-          <a href="/" onClick={seguirLink}>Minhas obras</a>
-          <h1>{rota.secao === 'novoPullRequest' ? 'Abrir pull request' : 'Área da obra'}</h1>
-        </main>
-      );
+      return <AreaObraPage key={rota.idLivro} rota={rota} seguirLink={seguirLink} />;
     }
     return <HomePage aoAbrirObra={seguirLink} />;
   }

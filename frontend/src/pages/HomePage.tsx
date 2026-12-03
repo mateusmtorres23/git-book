@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { MouseEventHandler } from 'react';
+import { caminhoNovaObra } from '../app/rotas';
 import { useAuth } from '../features/auth/AuthProvider';
 import { CatalogoObras } from '../features/obras/CatalogoObras';
 
@@ -22,9 +23,12 @@ export function HomePage({ aoAbrirObra }: { aoAbrirObra: MouseEventHandler<HTMLA
   return (
     <main className="catalogo-pagina">
       <h1>Gitbook</h1>
-      <button type="button" onClick={solicitarSaida} disabled={saindo}>
-        {saindo ? 'Saindo…' : 'Sair'}
-      </button>
+      <div className="obra-acoes">
+        <a className="obra-primario" href={caminhoNovaObra} onClick={aoAbrirObra}>Nova obra</a>
+        <button type="button" onClick={solicitarSaida} disabled={saindo}>
+          {saindo ? 'Saindo…' : 'Sair'}
+        </button>
+      </div>
       {erro && <p role="alert">{erro}</p>}
       <CatalogoObras aoAbrirObra={aoAbrirObra} />
     </main>
