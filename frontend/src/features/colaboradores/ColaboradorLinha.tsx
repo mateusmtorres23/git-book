@@ -2,11 +2,14 @@ import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useMutacao } from '../../api/useMutacao';
 import { useAuth } from '../auth/AuthProvider';
+import type { ParticipanteLivro } from '../books/books.api';
 import type { Colaboracao } from '../obras/obras.api';
 import { alterarCargo, removerColaborador } from './colaboracoes.api';
 
-export function ColaboradorLinha({ colaboracao, ehDono, aoAtualizar, aoRemover }: {
+export function ColaboradorLinha({ colaboracao, perfil, emailInformado, ehDono, aoAtualizar, aoRemover }: {
   colaboracao: Colaboracao;
+  perfil?: ParticipanteLivro;
+  emailInformado?: string;
   ehDono: boolean;
   aoAtualizar: (colaboracao: Colaboracao) => void;
   aoRemover: (idColaboracao: string) => void;
@@ -15,6 +18,8 @@ export function ColaboradorLinha({ colaboracao, ehDono, aoAtualizar, aoRemover }
   const { executar, emAndamento, erro } = useMutacao('Não foi possível atualizar os colaboradores.');
   const [cargo, definirCargo] = useState(colaboracao.cargo);
   const { idUsuario, idColaboracao } = colaboracao;
+  const nome = perfil?.nomeUsuario;
+  const email = perfil?.email ?? emailInformado;
   const idTitulo = useId();
   const podeSalvar = cargo !== 'GESTOR' && cargo !== colaboracao.cargo;
 
@@ -28,13 +33,15 @@ export function ColaboradorLinha({ colaboracao, ehDono, aoAtualizar, aoRemover }
   }
 
   function remover() {
-    if (ehDono || emAndamento || !window.confirm(`Remover o acesso do usuário ${idUsuario} a esta obra?`)) return;
+    const identificacao = nome && email ? `${nome} (${email})` : email ?? idUsuario;
+    if (ehDono || emAndamento || !window.confirm(`Remover o acesso de ${identificacao} a esta obra?`)) return;
     void executar((signal) => removerColaborador(api, idColaboracao, signal), () => aoRemover(idColaboracao));
   }
 
   return (
     <li className="colaborador-item">
-      <h3 id={idTitulo}>ID do usuário <code>{idUsuario}</code></h3>
+      <h3 id={idTitulo}>{nome ?? (email ? 'Nome indisponível' : idUsuario)}</h3>
+      {email && <p>{email}</p>}
       {ehDono ? <p>Gestor da obra</p> : (
         <form onSubmit={salvar}>
           <fieldset className="obra-acoes" disabled={emAndamento} aria-labelledby={idTitulo}>
