@@ -843,6 +843,8 @@ O [Dockerfile do frontend](frontend/Dockerfile) usa Node 24 para instalar as dep
 
 A [configuração do Nginx](frontend/nginx.conf) serve `index.html` para as rotas internas da SPA e encaminha as requisições de `/api/` para `backend:8080`. O navegador acessa a interface e a API pela mesma origem.
 
+O Nginx consulta o DNS interno do Docker com cache de cinco segundos. Se o backend for recriado com outro IP, o Nginx atualiza o destino sem precisar reiniciar o frontend. Com uma única instância da API, pode haver uma breve interrupção enquanto o backend reinicia e o endereço é atualizado.
+
 ---
 
 # 🔒 Segurança
