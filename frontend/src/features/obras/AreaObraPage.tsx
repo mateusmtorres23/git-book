@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { MouseEventHandler } from 'react';
 import { ErroApi } from '../../api/apiAutenticada';
-import { caminhoNovoPullRequest } from '../../app/rotas';
 import type { RotaObra } from '../../app/rotas';
 import { useAuth } from '../auth/AuthProvider';
 import { lerIdUsuario } from '../auth/usuarioSessao';
 import { ColaboradoresObra } from '../colaboradores/ColaboradoresObra';
 import { AberturaPullRequest } from '../pull-requests/AberturaPullRequest';
 import { DetalhePullRequest } from '../pull-requests/DetalhePullRequest';
+import { ListaPullRequests } from '../pull-requests/ListaPullRequests';
 import { NavegacaoObra, SecaoEmPreparacao } from './NavegacaoObra';
 import { ResumoObra } from './ResumoObra';
 import { carregarAreaDaObra } from './obras.api';
@@ -84,11 +84,7 @@ export function AreaObraPage({ rota, seguirLink, aoAbrirPullRequest }: {
                 ? <ColaboradoresObra idLivro={idLivro} idDono={estado.area.obra.idDono} />
                 : <p role="alert">A gestão de colaboradores é restrita ao dono da obra.</p>)}
               {rota.secao === 'pull-requests' && (
-                <section>
-                  <h2>Pull requests</h2>
-                  {podeAbrirPullRequest && <a className="obra-primario"
-                    href={caminhoNovoPullRequest(idLivro)} onClick={seguirLink}>Abrir pull request</a>}
-                </section>
+                <ListaPullRequests idLivro={idLivro} podeAbrir={podeAbrirPullRequest} seguirLink={seguirLink} />
               )}
               {rota.secao === 'novoPullRequest' && (
                 <section>
