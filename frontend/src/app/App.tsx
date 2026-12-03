@@ -4,29 +4,31 @@ import { useAuth } from '../features/auth/AuthProvider';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { HomePage } from '../pages/HomePage';
+import { destinoDepoisDoLogin, lerRotaObra } from './rotas';
 
 const caminhoCadastro = '/cadastro';
 const caminhoLogin = '/login';
 
-type CadastroConcluido = { email: string; contaCriada: true };
+type CadastroConcluido = { email: string; contaCriada: true; retorno: string };
 
 function lerNavegacao() {
-  const caminho = window.location.pathname;
+  const { pathname: caminho, search: busca } = window.location;
   const estado: unknown = window.history.state;
+  const retorno = destinoDepoisDoLogin(
+    estado && typeof estado === 'object' && 'retorno' in estado ? estado.retorno : null,
+  );
   const cadastro = caminho === caminhoLogin && estado && typeof estado === 'object'
     && 'contaCriada' in estado && estado.contaCriada === true
     && 'email' in estado && typeof estado.email === 'string'
     ? { email: estado.email, contaCriada: true } : null;
 
-  return { caminho, cadastro };
+  return { caminho, busca, cadastro, retorno };
 }
 
 export function App() {
-  const [{ caminho, cadastro }, definirNavegacao] = useState(lerNavegacao);
+  const [{ caminho, busca, cadastro, retorno }, definirNavegacao] = useState(lerNavegacao);
   const { verificacao, recuperarSessao } = useAuth();
   const rotaProtegida = caminho !== caminhoCadastro && caminho !== caminhoLogin;
-  const sessaoValida = verificacao.tipo === 'autenticado'
-    && Date.parse(verificacao.sessao.expiraEm) > Date.now();
 
   useEffect(() => {
     function atualizarCaminho() {
@@ -41,27 +43,33 @@ export function App() {
     if (!rotaProtegida || window.location.pathname !== caminho) return;
 
     if (verificacao.tipo === 'semSessao') {
-      window.history.replaceState(null, '', caminhoLogin);
+      const { pathname, search, hash } = window.location;
+      const retorno = destinoDepoisDoLogin(pathname + search + hash);
+      window.history.replaceState({ retorno }, '', caminhoLogin);
       definirNavegacao(lerNavegacao());
-    } else if (verificacao.tipo === 'verificando' || (verificacao.tipo === 'autenticado' && !sessaoValida)) {
+    } else if (verificacao.tipo === 'verificando') {
       void recuperarSessao();
     }
-  }, [caminho, rotaProtegida, verificacao.tipo, sessaoValida, recuperarSessao]);
+  }, [caminho, rotaProtegida, verificacao.tipo, recuperarSessao]);
 
   function seguirLink(evento: MouseEvent<HTMLAnchorElement>) {
     if (evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) {
       return;
     }
 
+    const destino = new URL(evento.currentTarget.href);
+    if (destino.origin !== window.location.origin) return;
+
     evento.preventDefault();
-    window.history.pushState(null, '', evento.currentTarget.href);
+    const estado = destino.pathname === caminhoCadastro ? { retorno } : null;
+    window.history.pushState(estado, '', destino);
     definirNavegacao(lerNavegacao());
   }
 
   function abrirLoginAposCadastro(email: string) {
     if (window.location.pathname !== caminhoCadastro) return;
 
-    const estado: CadastroConcluido = { email, contaCriada: true };
+    const estado: CadastroConcluido = { email, contaCriada: true, retorno };
     window.history.replaceState(estado, '', caminhoLogin);
     definirNavegacao(lerNavegacao());
   }
@@ -69,7 +77,7 @@ export function App() {
   function abrirInicioAposLogin() {
     if (window.location.pathname !== caminhoLogin) return;
 
-    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', retorno);
     definirNavegacao(lerNavegacao());
   }
 
@@ -89,7 +97,18 @@ export function App() {
     );
   }
 
-  if (sessaoValida) return <HomePage />;
+  if (verificacao.tipo === 'autenticado') {
+    const rota = lerRotaObra(caminho, busca);
+    if (rota) {
+      return (
+        <main>
+          <a href="/" onClick={seguirLink}>Minhas obras</a>
+          <h1>{rota.secao === 'novoPullRequest' ? 'Abrir pull request' : 'Área da obra'}</h1>
+        </main>
+      );
+    }
+    return <HomePage />;
+  }
 
   if (verificacao.tipo === 'erro') {
     return (
