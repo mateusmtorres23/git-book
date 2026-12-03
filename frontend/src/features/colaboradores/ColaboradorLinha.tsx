@@ -18,8 +18,10 @@ export function ColaboradorLinha({ colaboracao, perfil, emailInformado, ehDono, 
   const { executar, emAndamento, erro } = useMutacao('Não foi possível atualizar os colaboradores.');
   const [cargo, definirCargo] = useState(colaboracao.cargo);
   const { idUsuario, idColaboracao } = colaboracao;
-  const nome = perfil?.nomeUsuario;
-  const email = perfil?.email ?? emailInformado;
+  const nome = perfil?.nomeUsuario?.trim();
+  const emailDoPerfil = perfil?.email?.trim();
+  const email = emailDoPerfil || emailInformado;
+  const identificacao = nome && emailDoPerfil ? `${nome} (${emailDoPerfil})` : null;
   const idTitulo = useId();
   const podeSalvar = cargo !== 'GESTOR' && cargo !== colaboracao.cargo;
 
@@ -33,14 +35,14 @@ export function ColaboradorLinha({ colaboracao, perfil, emailInformado, ehDono, 
   }
 
   function remover() {
-    const identificacao = nome && email ? `${nome} (${email})` : email ?? idUsuario;
-    if (ehDono || emAndamento || !window.confirm(`Remover o acesso de ${identificacao} a esta obra?`)) return;
+    if (ehDono || emAndamento || !identificacao) return;
+    if (!window.confirm(`Remover o acesso de ${identificacao} a esta obra?`)) return;
     void executar((signal) => removerColaborador(api, idColaboracao, signal), () => aoRemover(idColaboracao));
   }
 
   return (
     <li className="colaborador-item">
-      <h3 id={idTitulo}>{nome ?? (email ? 'Nome indisponível' : idUsuario)}</h3>
+      <h3 id={idTitulo}>{nome || (email ? 'Nome indisponível' : idUsuario)}</h3>
       {email && <p>{email}</p>}
       {ehDono ? <p>Gestor da obra</p> : (
         <form onSubmit={salvar}>
@@ -57,7 +59,7 @@ export function ColaboradorLinha({ colaboracao, perfil, emailInformado, ehDono, 
               </select>
             </label>
             <button type="submit" disabled={!podeSalvar}>Salvar papel</button>
-            <button type="button" onClick={remover}>Remover</button>
+            <button type="button" disabled={!identificacao} onClick={remover}>Remover</button>
           </fieldset>
         </form>
       )}
