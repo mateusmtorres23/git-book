@@ -9,7 +9,10 @@ export class ErroApi extends Error {
   }
 }
 
-export function criarApiAutenticada(obterToken: () => Promise<string | null>): ApiAutenticada {
+export function criarApiAutenticada(
+  obterToken: (tokenRecusado?: string) => Promise<string | null>,
+  invalidarToken?: (tokenRecusado: string) => void,
+): ApiAutenticada {
   return async <T>(caminho: string, opcoes: RequestInit = {}): Promise<T> => {
     const base = 'https://gitbook.invalid';
     const url = new URL(caminho, base);
@@ -17,12 +20,28 @@ export function criarApiAutenticada(obterToken: () => Promise<string | null>): A
       throw new TypeError('Informe um caminho local da API.');
     }
 
+    function enviar(token: string) {
+      opcoes.signal?.throwIfAborted();
+      const headers = new Headers(opcoes.headers);
+      headers.set('Authorization', `Bearer ${token}`);
+      return fetch(caminho, { ...opcoes, headers, mode: 'same-origin' });
+    }
+
+    opcoes.signal?.throwIfAborted();
     const token = await obterToken();
     if (!token) throw new ErroApi(401, 'Não foi possível confirmar sua sessão.');
 
-    const headers = new Headers(opcoes.headers);
-    headers.set('Authorization', `Bearer ${token}`);
-    const resposta = await fetch(caminho, { ...opcoes, headers, mode: 'same-origin' });
+    let resposta = await enviar(token);
+    if (resposta.status === 401) {
+      opcoes.signal?.throwIfAborted();
+      const renovado = await obterToken(token);
+      opcoes.signal?.throwIfAborted();
+      if (renovado) {
+        resposta = await enviar(renovado);
+        if (resposta.status === 401) invalidarToken?.(renovado);
+      }
+    }
+
     if (resposta.status === 204) return null as T;
     if (resposta.ok) return resposta.json() as Promise<T>;
 
