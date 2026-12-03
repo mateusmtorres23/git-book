@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ErroApi } from '../../api/apiAutenticada';
+import { ErroApi } from './apiAutenticada';
 
-export function useMutacaoColaborador() {
+export function useMutacao(mensagemPadrao: string) {
   const requisicao = useRef<AbortController | null>(null);
   const [emAndamento, definirAndamento] = useState(false);
   const [erro, definirErro] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export function useMutacaoColaborador() {
       if (!signal.aborted) aoConcluir(resultado);
     } catch (falha) {
       if (!signal.aborted) {
-        definirErro(falha instanceof ErroApi ? falha.message : 'Não foi possível atualizar os colaboradores.');
+        definirErro(falha instanceof ErroApi ? falha.message : mensagemPadrao);
       }
     } finally {
       requisicao.current = null;

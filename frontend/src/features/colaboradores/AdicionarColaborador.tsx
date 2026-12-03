@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { useMutacao } from '../../api/useMutacao';
 import { useAuth } from '../auth/AuthProvider';
 import type { CargoColaborador, Colaboracao } from '../obras/obras.api';
 import { adicionarColaborador } from './colaboracoes.api';
-import { useMutacaoColaborador } from './useMutacaoColaborador';
 
 export function AdicionarColaborador({ idLivro, aoAdicionar }: {
   idLivro: string;
   aoAdicionar: (colaboracao: Colaboracao) => void;
 }) {
   const { api } = useAuth();
-  const { executar, erro, emAndamento } = useMutacaoColaborador();
+  const { executar, erro, emAndamento } = useMutacao('Não foi possível atualizar os colaboradores.');
   const [email, definirEmail] = useState('');
   const [cargo, definirCargo] = useState<CargoColaborador>('ESCRITOR');
 

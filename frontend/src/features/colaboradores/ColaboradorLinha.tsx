@@ -1,9 +1,9 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
+import { useMutacao } from '../../api/useMutacao';
 import { useAuth } from '../auth/AuthProvider';
 import type { Colaboracao } from '../obras/obras.api';
 import { alterarCargo, removerColaborador } from './colaboracoes.api';
-import { useMutacaoColaborador } from './useMutacaoColaborador';
 
 export function ColaboradorLinha({ colaboracao, ehDono, aoAtualizar, aoRemover }: {
   colaboracao: Colaboracao;
@@ -12,7 +12,7 @@ export function ColaboradorLinha({ colaboracao, ehDono, aoAtualizar, aoRemover }
   aoRemover: (idColaboracao: string) => void;
 }) {
   const { api } = useAuth();
-  const { executar, emAndamento, erro } = useMutacaoColaborador();
+  const { executar, emAndamento, erro } = useMutacao('Não foi possível atualizar os colaboradores.');
   const [cargo, definirCargo] = useState(colaboracao.cargo);
   const { idUsuario, idColaboracao } = colaboracao;
   const idTitulo = useId();
