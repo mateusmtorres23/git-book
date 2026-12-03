@@ -2,10 +2,12 @@ package com.gitbook.gitbook.service.implementations;
 
 import com.gitbook.gitbook.dtos.livro.LivroRequestDTO;
 import com.gitbook.gitbook.dtos.livro.LivroResponseDTO;
+import com.gitbook.gitbook.dtos.livro.ParticipanteLivroResponseDTO;
 import com.gitbook.gitbook.models.Branch;
 import com.gitbook.gitbook.models.ColaboraEm;
 import com.gitbook.gitbook.models.Livro;
 import com.gitbook.gitbook.models.Usuario;
+import com.gitbook.gitbook.models.enums.CargoColab;
 import com.gitbook.gitbook.repository.BranchRepository;
 import com.gitbook.gitbook.repository.ColaboraEmRepository;
 import com.gitbook.gitbook.repository.LivroRepository;
@@ -104,6 +106,27 @@ public class LivroServiceImpl implements LivroService {
         livro.setNomeLivro(dados.nomeLivro().strip());
         livro.setDescricao(dados.descricao());
         return montarResposta(livroRepository.saveAndFlush(livro));
+    }
+
+    @Override
+    public List<ParticipanteLivroResponseDTO> listarParticipantes(UUID idLivro, UUID idUsuario) {
+        Livro livro = acesso.obterLivro(idLivro);
+        acesso.exigirLeitura(livro, idUsuario);
+
+        Map<UUID, ParticipanteLivroResponseDTO> participantes = new LinkedHashMap<>();
+        Usuario dono = livro.getDono();
+        participantes.put(dono.getIdUsuario(), new ParticipanteLivroResponseDTO(
+                dono.getIdUsuario(), dono.getNomeUsuario(), dono.getEmail(), CargoColab.GESTOR));
+
+        List<ColaboraEm> colaboracoes = new ArrayList<>(colaboraEmRepository.findByLivro_IdLivro(idLivro));
+        colaboracoes.sort(Comparator.comparing(c -> c.getUsuario().getNomeUsuario(), String.CASE_INSENSITIVE_ORDER));
+        for (ColaboraEm colaboracao : colaboracoes) {
+            Usuario usuario = colaboracao.getUsuario();
+            participantes.putIfAbsent(usuario.getIdUsuario(), new ParticipanteLivroResponseDTO(
+                    usuario.getIdUsuario(), usuario.getNomeUsuario(), usuario.getEmail(), colaboracao.getCargo()));
+        }
+
+        return new ArrayList<>(participantes.values());
     }
 
     private void validarDados(LivroRequestDTO dados) {

@@ -78,6 +78,16 @@ public class PullRequestServiceImpl implements PullRequestService {
     }
 
     @Override
+    public List<PullRequestResponseDTO> listarPorBranchOrigem(UUID idBranch, StatusPullRequest status, UUID idUsuario) {
+        Branch branch = versionamento.obterBranch(idBranch);
+        acesso.exigirLeitura(branch.getLivro(), idUsuario);
+        var pullRequests = status == null
+                ? repository.findByIdBranchOrigemOrderByDataAberturaDesc(idBranch)
+                : repository.findByIdBranchOrigemAndStatusOrderByDataAberturaDesc(idBranch, status);
+        return pullRequests.stream().map(VersionamentoMapper::pullRequest).toList();
+    }
+
+    @Override
     public VersaoLivroResponseDTO consultarConteudoProposto(UUID idPullRequest, UUID idUsuario) {
         PullRequest pr = obter(idPullRequest);
         UUID idLivro = autorizarLeitura(pr, idUsuario);

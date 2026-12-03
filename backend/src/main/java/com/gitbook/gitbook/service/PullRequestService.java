@@ -14,6 +14,7 @@ public interface PullRequestService {
     PullRequestResponseDTO criar(PullRequestRequestDTO dados, UUID idUsuario);
     PullRequestResponseDTO buscarPorId(UUID idPullRequest, UUID idUsuario);
     List<PullRequestResponseDTO> listarPorLivro(UUID idLivro, StatusPullRequest status, UUID idUsuario);
+    List<PullRequestResponseDTO> listarPorBranchOrigem(UUID idBranch, StatusPullRequest status, UUID idUsuario);
     VersaoLivroResponseDTO consultarConteudoProposto(UUID idPullRequest, UUID idUsuario);
     PullRequestAlteracoesResponseDTO consultarAlteracoes(UUID idPullRequest, UUID idUsuario);
     PullRequestResponseDTO aprovar(UUID idPullRequest, UUID idUsuario);
