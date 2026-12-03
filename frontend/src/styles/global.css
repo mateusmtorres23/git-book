@@ -535,3 +535,303 @@ code {
   background: var(--color-info-bg);
   border-color: var(--color-info-border);
 }
+
+/* ==========================================================================
+   Editor de Capítulos, Branches e Commits (Fase 2)
+   ========================================================================== */
+
+.section-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.editor-toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.branch-selector-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.branch-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.branch-select {
+  inline-size: auto;
+  min-inline-size: min(100%, 15rem);
+  max-inline-size: 22rem;
+}
+
+.editor-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: minmax(14.5rem, 17.5rem) minmax(0, 1fr) minmax(15.5rem, 19rem);
+  gap: 1rem;
+  align-items: start;
+}
+
+.editor-sidebar,
+.editor-main,
+.editor-commit-panel {
+  align-content: start;
+}
+
+.chapter-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.chapter-item {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+}
+
+.chapter-item-active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
+
+.chapter-select-btn {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chapter-order {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.chapter-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.chapter-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.icon-btn {
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 0.35rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+.icon-btn-danger:hover:not(:disabled) {
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
+  color: var(--color-error);
+}
+
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.removed-chapters {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  gap: 0.5rem;
+}
+
+.removed-title {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-error);
+}
+
+.removed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.removed-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.editor-title-input {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.editor-textarea {
+  min-block-size: 22rem;
+  font-size: 0.98rem;
+}
+
+.editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.empty-editor {
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.commit-meta {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  font-size: 0.875rem;
+}
+
+.commit-meta > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.commit-meta dt {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.commit-meta dd {
+  margin: 0;
+}
+
+.commit-summary {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.commit-summary-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--color-text-muted);
+  display: grid;
+  gap: 0.2rem;
+}
+
+.commit-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Modal acessível */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(40, 26, 23, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 50;
+}
+
+.modal-card {
+  inline-size: min(100%, 28rem);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  padding: clamp(1.1rem, 3vw, 1.5rem);
+  display: grid;
+  gap: 0.9rem;
+}
+
+.modal-form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.modal-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 1024px) {
+  .editor-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .branch-selector-group {
+    flex-wrap: wrap;
+    inline-size: 100%;
+  }
+
+  .branch-select {
+    inline-size: 100%;
+    max-inline-size: 100%;
+  }
+}
