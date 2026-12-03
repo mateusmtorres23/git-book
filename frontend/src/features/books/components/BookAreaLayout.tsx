@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
-import { rotaEditor, rotaHistorico, rotaMerges, rotaPrazos } from '../../../app/routes';
-import type { AbaObra } from '../../../app/routes';
+import { caminhoObra, rotaEditor, rotaHistorico } from '../../../app/rotas';
+import type { AbaObra } from '../../../app/rotas';
 import type { CargoColab } from '../books.api';
 import type { ContextoObra } from '../useBookContext';
 
@@ -76,11 +76,12 @@ export function BookAreaLayout({
     }
   }
 
-  const abas: { id: AbaObra; rotulo: string; href: string }[] = [
+  const abas: { id: AbaObra | 'obra' | 'pull-requests'; rotulo: string; href: string }[] = [
+    { id: 'obra', rotulo: 'Visão geral', href: caminhoObra(idLivro) },
     { id: 'editor', rotulo: 'Editor', href: rotaEditor(idLivro) },
     { id: 'history', rotulo: 'Histórico', href: rotaHistorico(idLivro) },
-    { id: 'deadlines', rotulo: 'Prazos', href: rotaPrazos(idLivro) },
-    { id: 'merges', rotulo: 'Pull Requests', href: rotaMerges(idLivro) },
+    { id: 'deadlines', rotulo: 'Prazos', href: caminhoObra(idLivro, 'prazos') },
+    { id: 'pull-requests', rotulo: 'Pull Requests', href: caminhoObra(idLivro, 'pull-requests') },
   ];
 
   return (

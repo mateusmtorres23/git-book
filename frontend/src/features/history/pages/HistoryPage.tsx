@@ -3,7 +3,7 @@ import { BookAreaLayout } from '../../books/components/BookAreaLayout';
 import { useBookContext } from '../../books/useBookContext';
 import { useApi } from '../../../shared/api/useApi';
 import { extrairMensagemErro } from '../../../shared/api/http';
-import { rotaEditor } from '../../../app/routes';
+import { rotaEditor } from '../../../app/rotas';
 import { listarBranches } from '../../editor/branches.api';
 import type { Branch, VersaoLivro } from '../../editor/branches.api';
 import {

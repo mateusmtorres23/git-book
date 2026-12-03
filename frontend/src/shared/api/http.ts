@@ -98,7 +98,7 @@ export function extrairMensagemErro(erro: unknown, fallback = 'Ocorreu um erro i
 }
 
 export function criarClienteApi(
-  obterTokenValido: (forcarRenovacao?: boolean) => Promise<string | null>,
+  obterTokenValido: (tokenRecusado?: string) => Promise<string | null>,
 ): ClienteApi {
   async function executarComToken(
     caminho: string,
@@ -114,6 +114,7 @@ export function criarClienteApi(
       method: opcoes.method ?? 'GET',
       headers,
       credentials: 'same-origin',
+      mode: 'same-origin',
       signal: opcoes.signal,
     };
 
@@ -134,7 +135,7 @@ export function criarClienteApi(
 
   return {
     async requisitar<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promise<T> {
-      const token = await obterTokenValido(false);
+      const token = await obterTokenValido();
       if (!token) {
         throw new ErroApi(401, 'naoAutenticado', mensagemPadraoPorStatus(401));
       }
@@ -142,7 +143,7 @@ export function criarClienteApi(
       let resposta = await executarComToken(caminho, opcoes, token);
 
       if (resposta.status === 401) {
-        const novoToken = await obterTokenValido(true);
+        const novoToken = await obterTokenValido(token);
         if (!novoToken) {
           throw new ErroApi(401, 'naoAutenticado', mensagemPadraoPorStatus(401));
         }

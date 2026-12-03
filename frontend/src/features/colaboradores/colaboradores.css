@@ -1,0 +1,56 @@
+.colaboradores select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--borda);
+  border-radius: 0.375rem;
+  color: inherit;
+  background: #fffcf6;
+  font: inherit;
+}
+
+.colaboradores legend {
+  padding-inline: 0.375rem;
+  font-weight: 600;
+}
+
+.colaboradores-confirmacao:empty {
+  margin: 0;
+}
+
+.colaboradores-lista {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.colaborador-item {
+  padding: 0.875rem;
+  border: 1px solid #e2d7c5;
+  border-radius: 0.5rem;
+}
+
+.colaborador-item h3 {
+  margin-block: 0 0.75rem;
+  font-size: 1rem;
+}
+
+.colaborador-item code {
+  font-weight: 400;
+}
+
+.colaborador-item fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.colaborador-item label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}

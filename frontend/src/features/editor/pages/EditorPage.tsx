@@ -4,7 +4,7 @@ import { BookAreaLayout } from '../../books/components/BookAreaLayout';
 import { useBookContext } from '../../books/useBookContext';
 import { useApi } from '../../../shared/api/useApi';
 import { ErroApi, extrairMensagemErro } from '../../../shared/api/http';
-import { rotaHistorico, rotaMerges } from '../../../app/routes';
+import { caminhoNovoPullRequest, rotaHistorico } from '../../../app/rotas';
 import {
   consultarConteudoBranch,
   criarBranch,
@@ -381,7 +381,7 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
       );
       if (!continuar) return;
     }
-    aoNavegar(rotaMerges(idLivro, branchAtiva.idBranch));
+    aoNavegar(caminhoNovoPullRequest(idLivro, branchAtiva.idBranch));
   }
 
   const contagemTexto = contarPalavrasECaracteres(capituloSelecionado?.conteudo ?? '');

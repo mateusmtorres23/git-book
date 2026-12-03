@@ -99,13 +99,24 @@ async function lerSessao(resposta: Response): Promise<SessaoAutenticada | null> 
   return null;
 }
 
-async function enviarOperacaoDeSessao(caminho: '/api/auth/refresh' | '/api/auth/logout') {
-  const csrf = await obterCsrf();
-  return fetch(caminho, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { [csrf.headerName]: csrf.token },
-  });
+function enviarOperacaoDeSessao(
+  caminho: '/api/auth/login' | '/api/auth/refresh' | '/api/auth/logout',
+  dados?: DadosLogin,
+) {
+  async function enviar() {
+    const csrf = await obterCsrf();
+    const headers = new Headers({ [csrf.headerName]: csrf.token });
+    if (dados) headers.set('Content-Type', 'application/json');
+    return fetch(caminho, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers,
+      body: dados && JSON.stringify(dados),
+    });
+  }
+
+  // As operações atualizam cookies compartilhados entre as abas.
+  return navigator.locks ? navigator.locks.request('gitbook-sessao', enviar) : enviar();
 }
 
 export async function entrar(dados: DadosLogin): Promise<ResultadoLogin> {
@@ -115,13 +126,7 @@ export async function entrar(dados: DadosLogin): Promise<ResultadoLogin> {
   };
 
   try {
-    const csrf = await obterCsrf();
-    const resposta = await fetch('/api/auth/login', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
-      body: JSON.stringify(dados),
-    });
+    const resposta = await enviarOperacaoDeSessao('/api/auth/login', dados);
 
     switch (resposta.status) {
       case 200: {
