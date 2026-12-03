@@ -19,7 +19,25 @@ export type DadosPullRequest = {
 
 export type PullRequest = DadosPullRequest & {
   idPullRequest: string;
+  idSolicitante: string;
   status: 'ABERTA' | 'REJEITADA' | 'MERGEADA';
+  dataAbertura: string;
+  justificativaRejeicao: string | null;
+};
+
+export type VersaoDeCapitulo = { titulo: string; ordem: number; conteudo: string };
+export type AlteracaoCapitulo = {
+  idCapitulo: string;
+  antes: VersaoDeCapitulo | null;
+  depois: VersaoDeCapitulo | null;
+};
+
+export type AlteracoesPullRequest = {
+  idPullRequest: string;
+  idCommitBase: string | null;
+  idCommitOrigem: string;
+  idCommitDestinoNaAbertura: string | null;
+  alteracoes: AlteracaoCapitulo[];
 };
 
 export function listarBranchesDaObra(api: ApiAutenticada, idLivro: string, signal: AbortSignal) {
@@ -41,6 +59,14 @@ export function criarPullRequest(api: ApiAutenticada, dados: DadosPullRequest, s
     body: JSON.stringify(dados),
     signal,
   });
+}
+
+export function listarPullRequests(api: ApiAutenticada, idLivro: string, signal: AbortSignal) {
+  return api<PullRequest[]>(`/api/books/${encodeURIComponent(idLivro)}/pull-requests`, { signal });
+}
+
+export function consultarAlteracoesPullRequest(api: ApiAutenticada, idPullRequest: string, signal: AbortSignal) {
+  return api<AlteracoesPullRequest>(`/api/pull-requests/${encodeURIComponent(idPullRequest)}/changes`, { signal });
 }
 
 export async function consultarDetalhePullRequest(
