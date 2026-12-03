@@ -1,12 +1,9 @@
 import { useCallback } from 'react';
 import { useConsulta } from '../../api/useConsulta';
 import { useAuth } from '../auth/AuthProvider';
+import { ComparacaoPullRequest } from './ComparacaoPullRequest';
+import { formatarDataAbertura, rotulosSituacao } from './apresentacaoPullRequest';
 import { consultarDetalhePullRequest } from './pullRequests.api';
-import type { PullRequest } from './pullRequests.api';
-
-const rotulos: Record<PullRequest['status'], string> = {
-  ABERTA: 'Aberta', REJEITADA: 'Rejeitada', MERGEADA: 'Integrada',
-};
 
 export function DetalhePullRequest({ idLivro, idPullRequest }: { idLivro: string; idPullRequest: string }) {
   const { api } = useAuth();
@@ -26,12 +23,22 @@ export function DetalhePullRequest({ idLivro, idPullRequest }: { idLivro: string
   return (
     <section>
       <h2>{proposta.titulo}</h2>
-      <p>Situação: <strong>{rotulos[proposta.status]}</strong></p>
-      <dl>
+      <p>Situação: <strong className="pr-situacao">{rotulosSituacao[proposta.status]}</strong></p>
+      <dl className="pr-metadados">
+        <dt>Solicitante</dt><dd><code>{proposta.idSolicitante}</code></dd>
+        <dt>Abertura</dt>
+        <dd><time dateTime={proposta.dataAbertura}>{formatarDataAbertura(proposta.dataAbertura)}</time></dd>
         <dt>Branch de origem</dt><dd>{origem.nome}</dd>
         <dt>Branch de destino</dt><dd>{destino.nome}</dd>
       </dl>
       {proposta.descricao?.trim() && <p className="obra-descricao">{proposta.descricao}</p>}
+      {proposta.justificativaRejeicao?.trim() && (
+        <section>
+          <h3>Motivo da rejeição</h3>
+          <p className="obra-descricao">{proposta.justificativaRejeicao}</p>
+        </section>
+      )}
+      <ComparacaoPullRequest idPullRequest={idPullRequest} />
     </section>
   );
 }
