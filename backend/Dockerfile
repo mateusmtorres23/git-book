@@ -10,6 +10,7 @@ WORKDIR /app
 
 COPY --from=build /build/target/gitbook-*.jar ./app.jar
 
-USER 10001:10001
+# Render exposes runtime secret files to group 1000.
+USER 10001:1000
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
