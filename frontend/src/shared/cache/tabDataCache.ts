@@ -1,17 +1,21 @@
-const armazenamento = new Map<string, unknown>();
+export function criarCacheAbas() {
+  const armazenamento = new Map<string, unknown>();
+  let ativo = true;
 
-export function lerCacheAba<T>(chave: string): T | undefined {
-  return armazenamento.get(chave) as T | undefined;
+  return {
+    lerCacheAba<T>(chave: string): T | undefined {
+      return armazenamento.get(chave) as T | undefined;
+    },
+    salvarCacheAba<T>(chave: string, valor: T): boolean {
+      if (!ativo) return false;
+      armazenamento.set(chave, valor);
+      return true;
+    },
+    descartar() {
+      ativo = false;
+      armazenamento.clear();
+    },
+  };
 }
 
-export function salvarCacheAba<T>(chave: string, valor: T): void {
-  armazenamento.set(chave, valor);
-}
-
-export function removerCacheAba(chave: string): void {
-  armazenamento.delete(chave);
-}
-
-export function limparCacheAbas(): void {
-  armazenamento.clear();
-}
+export type CacheAbas = ReturnType<typeof criarCacheAbas>;

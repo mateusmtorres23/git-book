@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import type { MouseEventHandler } from 'react';
 import { ErroApi } from '../../api/apiAutenticada';
 import { caminhoNovaObra, caminhoObra } from '../../app/rotas';
-import { lerCacheAba, salvarCacheAba } from '../../shared/cache/tabDataCache';
 import { FadeSwitch, StaggerCard } from '../../shared/components/MotionBlocks';
 import { StatePanel } from '../../shared/components/StatePanel';
-import { useAuth } from '../auth/AuthProvider';
+import { useAuth, useCacheAbas } from '../auth/AuthProvider';
 import { lerIdUsuario } from '../auth/usuarioSessao';
 import { avaliarEstadoBranchPr } from '../pull-requests/estadoBranchPr';
 import { listarBranchesDaObra, listarPullRequests } from '../pull-requests/pullRequests.api';
@@ -244,6 +243,7 @@ function ListaObras({
 
 export function CatalogoObras({ aoAbrirObra }: AbrirObra) {
   const { api, sessao } = useAuth();
+  const { lerCacheAba, salvarCacheAba } = useCacheAbas();
   const idUsuario = sessao ? lerIdUsuario(sessao.token) : null;
   const [catalogo, definirCatalogo] = useState<Catalogo>(() => {
     const emCache = lerCacheAba<Obra[]>(CHAVE_CACHE_OBRAS);
@@ -259,7 +259,7 @@ export function CatalogoObras({ aoAbrirObra }: AbrirObra) {
     const { signal } = controlador;
     void listarObras(api, signal).then((obras) => {
       if (signal.aborted) return;
-      salvarCacheAba(CHAVE_CACHE_OBRAS, obras);
+      if (!salvarCacheAba(CHAVE_CACHE_OBRAS, obras)) return;
       definirCatalogo({ tipo: 'pronto', obras });
 
       const amostra = obras.slice(0, 12);
@@ -292,7 +292,7 @@ export function CatalogoObras({ aoAbrirObra }: AbrirObra) {
             mapa[r.value[0]] = r.value[1];
           }
         }
-        salvarCacheAba(CHAVE_CACHE_SINAIS, mapa);
+        if (!salvarCacheAba(CHAVE_CACHE_SINAIS, mapa)) return;
         definirSinais(mapa);
       });
     }, (erro: unknown) => {
@@ -302,7 +302,7 @@ export function CatalogoObras({ aoAbrirObra }: AbrirObra) {
       definirCatalogo({ tipo: 'erro', mensagem });
     });
     return () => controlador.abort();
-  }, [api, idUsuario, tentativa]);
+  }, [api, idUsuario, tentativa, lerCacheAba, salvarCacheAba]);
 
   function tentarNovamente() {
     definirCatalogo({ tipo: 'carregando' });

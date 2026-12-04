@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ErroApi } from '../../api/apiAutenticada';
-import { lerCacheAba, salvarCacheAba } from '../../shared/cache/tabDataCache';
 import { FadeSwitch } from '../../shared/components/MotionBlocks';
 import { StatePanel } from '../../shared/components/StatePanel';
-import { useAuth } from '../auth/AuthProvider';
+import { useAuth, useCacheAbas } from '../auth/AuthProvider';
 import type { ParticipanteLivro } from '../books/books.api';
 import type { ContextoObra } from '../books/useBookContext';
 import { listarColaboracoesDaObra } from '../obras/obras.api';
@@ -22,6 +21,7 @@ export function ColaboradoresObra({ idLivro, idDono, contexto }: {
   contexto: ContextoObra;
 }) {
   const { api } = useAuth();
+  const { lerCacheAba, salvarCacheAba } = useCacheAbas();
   const chaveCache = `colabs:${idLivro}`;
   const [estado, definirEstado] = useState<Estado>(() => {
     const emCache = lerCacheAba<Colaboracao[]>(chaveCache);

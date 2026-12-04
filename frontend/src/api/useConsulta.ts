@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { lerCacheAba, salvarCacheAba } from '../shared/cache/tabDataCache';
+import { useAuth } from '../features/auth/AuthProvider';
 import { ErroApi } from './apiAutenticada';
 
 type Consulta<T> =
@@ -12,6 +12,7 @@ export function useConsulta<T>(
   mensagemPadrao: string,
   chaveCache?: string,
 ) {
+  const { cacheAbas } = useAuth();
   const [tentativa, definirTentativa] = useState(0);
   const [resultado, definirResultado] = useState<{
     carregar: typeof carregar;
@@ -19,7 +20,7 @@ export function useConsulta<T>(
     estado: Consulta<T>;
   }>(() => {
     if (chaveCache) {
-      const emCache = lerCacheAba<T>(chaveCache);
+      const emCache = cacheAbas?.lerCacheAba<T>(chaveCache);
       if (emCache !== undefined) {
         return { carregar, tentativa: 0, estado: { tipo: 'pronto', dados: emCache } };
       }
@@ -35,15 +36,16 @@ export function useConsulta<T>(
     }
     void carregar(signal).then(
       (dados) => {
-        if (chaveCache) salvarCacheAba(chaveCache, dados);
+        if (signal.aborted) return;
+        if (chaveCache && !cacheAbas?.salvarCacheAba(chaveCache, dados)) return;
         concluir({ tipo: 'pronto', dados });
       },
       (erro: unknown) => concluir({ tipo: 'erro', mensagem: erro instanceof ErroApi ? erro.message : mensagemPadrao }),
     );
     return () => controlador.abort();
-  }, [carregar, mensagemPadrao, tentativa, chaveCache]);
+  }, [carregar, mensagemPadrao, tentativa, chaveCache, cacheAbas]);
 
-  const dadosCache = chaveCache ? lerCacheAba<T>(chaveCache) : undefined;
+  const dadosCache = chaveCache ? cacheAbas?.lerCacheAba<T>(chaveCache) : undefined;
   const resultadoAtual = resultado.carregar === carregar && resultado.tentativa === tentativa
     ? resultado.estado
     : undefined;
@@ -56,11 +58,11 @@ export function useConsulta<T>(
       const base = atual.estado.tipo === 'pronto'
         ? atual.estado.dados
         : chaveCache
-          ? lerCacheAba<T>(chaveCache)
+          ? cacheAbas?.lerCacheAba<T>(chaveCache)
           : undefined;
       if (base === undefined) return atual;
       const proximo = atualizar(base);
-      if (chaveCache) salvarCacheAba(chaveCache, proximo);
+      if (chaveCache && !cacheAbas?.salvarCacheAba(chaveCache, proximo)) return atual;
       return { carregar, tentativa, estado: { tipo: 'pronto', dados: proximo } };
     });
   }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ContextoObra } from '../../books/useBookContext';
 import { useApi } from '../../../shared/api/useApi';
 import { extrairMensagemErro } from '../../../shared/api/http';
-import { lerCacheAba, salvarCacheAba } from '../../../shared/cache/tabDataCache';
+import { useCacheAbas } from '../../auth/AuthProvider';
 import { FadeSwitch } from '../../../shared/components/MotionBlocks';
 import { StatePanel } from '../../../shared/components/StatePanel';
 import { ThemedSelect } from '../../../shared/components/ThemedSelect';
@@ -36,6 +36,7 @@ function formatarData(valor: string): string {
 
 export function HistoryPage({ idLivro, branchInicial, contexto, aoNavegar }: Props) {
   const api = useApi();
+  const { lerCacheAba, salvarCacheAba } = useCacheAbas();
   const chaveBranches = `branches:${idLivro}`;
   const filtroInicial = branchInicial ?? 'TODAS';
   const chaveCommitsInicial = `history:commits:${idLivro}:${filtroInicial}`;

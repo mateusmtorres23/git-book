@@ -630,6 +630,8 @@ npm run preview
 
 # 🔐 Autenticação
 
+Os dados de navegação ficam em um cache em memória por sessão autenticada. A renovação do token da mesma sessão preserva o cache. Nova sessão, logout confirmado ou perda da sessão descartam os dados e impedem que respostas atrasadas voltem a gravá-los.
+
 Para alterações de credenciais, consulte o [contrato de atualização da própria conta](#atualização-da-própria-conta).
 
 O Gitbook utiliza **JWT (JSON Web Token)** para autenticação e autorização.

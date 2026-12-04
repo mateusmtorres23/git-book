@@ -2,13 +2,15 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 import type { ReactNode } from 'react';
 import { criarApiAutenticada, ErroApi } from '../../api/apiAutenticada';
 import type { ApiAutenticada } from '../../api/apiAutenticada';
+import { criarCacheAbas } from '../../shared/cache/tabDataCache';
+import type { CacheAbas } from '../../shared/cache/tabDataCache';
 import { renovarSessao, sair } from './auth.api';
 import type { ResultadoLogout, SessaoAutenticada } from './auth.api';
 import { lerIdUsuario } from './usuarioSessao';
 
 type VerificacaoSessao =
   | { tipo: 'verificando' }
-  | { tipo: 'autenticado'; sessao: SessaoAutenticada }
+  | { tipo: 'autenticado'; sessao: SessaoAutenticada; idCache: number }
   | { tipo: 'semSessao' }
   | { tipo: 'erro'; mensagem: string };
 
@@ -21,6 +23,7 @@ type EstadoAuth = {
   invalidarToken: (tokenRecusado: string) => void;
   encerrarSessao: () => Promise<ResultadoLogout>;
   api: ApiAutenticada;
+  cacheAbas: CacheAbas | null;
 };
 
 const AuthContext = createContext<EstadoAuth | null>(null);
@@ -30,26 +33,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sessaoAtual = useRef<SessaoAutenticada | null>(null);
   const tokenAtualRecusado = useRef(false);
   const versaoSessao = useRef(0);
+  const cacheSessao = useRef<{ id: number; cache: CacheAbas } | null>(null);
   const renovacaoEmAndamento = useRef<{
     versao: number;
     promessa: Promise<SessaoAutenticada | null>;
   } | null>(null);
   const logoutEmAndamento = useRef<Promise<ResultadoLogout> | null>(null);
 
-  const iniciarSessao = useCallback((sessao: SessaoAutenticada) => {
+  const descartarCache = useCallback(() => {
+    cacheSessao.current?.cache.descartar();
+    cacheSessao.current = null;
+  }, []);
+
+  const aplicarSessao = useCallback((sessao: SessaoAutenticada, manterCache: boolean) => {
     versaoSessao.current += 1;
+    if (!manterCache) descartarCache();
+    cacheSessao.current ??= { id: versaoSessao.current, cache: criarCacheAbas() };
     sessaoAtual.current = sessao;
     tokenAtualRecusado.current = false;
-    definirVerificacao({ tipo: 'autenticado', sessao });
-  }, []);
+    definirVerificacao({ tipo: 'autenticado', sessao, idCache: cacheSessao.current.id });
+  }, [descartarCache]);
+
+  const iniciarSessao = useCallback((sessao: SessaoAutenticada) => {
+    aplicarSessao(sessao, false);
+  }, [aplicarSessao]);
 
   const invalidarToken = useCallback((tokenRecusado: string) => {
     if (logoutEmAndamento.current || sessaoAtual.current?.token !== tokenRecusado) return;
 
     versaoSessao.current += 1;
     sessaoAtual.current = null;
+    descartarCache();
     definirVerificacao({ tipo: 'semSessao' });
-  }, []);
+  }, [descartarCache]);
 
   const recuperar = useCallback((emSegundoPlano: boolean, tokenRecusado?: string): Promise<SessaoAutenticada | null> => {
     const sessao = sessaoAtual.current;
@@ -77,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (resultado.tipo === 'autenticado') {
         const idUsuario = sessao && lerIdUsuario(sessao.token);
         if (!emSegundoPlano || (idUsuario && idUsuario === lerIdUsuario(resultado.sessao.token))) {
-          iniciarSessao(resultado.sessao);
+          aplicarSessao(resultado.sessao, Boolean(idUsuario && idUsuario === lerIdUsuario(resultado.sessao.token)));
           return resultado.sessao;
         }
       }
@@ -87,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       sessaoAtual.current = null;
+      descartarCache();
       definirVerificacao(resultado.tipo === 'falhaComunicacao'
         ? { tipo: 'erro', mensagem: resultado.mensagem }
         : { tipo: 'semSessao' });
@@ -98,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     renovacaoEmAndamento.current = { versao, promessa: renovacao };
     return renovacao;
-  }, [iniciarSessao]);
+  }, [aplicarSessao, descartarCache]);
 
   const recuperarSessao = useCallback(async () => {
     await recuperar(false);
@@ -122,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (resultado.tipo === 'encerrado' && versao === versaoSessao.current) {
         versaoSessao.current += 1;
         sessaoAtual.current = null;
+        descartarCache();
         definirVerificacao({ tipo: 'semSessao' });
       }
 
@@ -132,16 +150,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     logoutEmAndamento.current = logout;
     return logout;
-  }, []);
+  }, [descartarCache]);
 
   const sessao = verificacao.tipo === 'autenticado' ? verificacao.sessao : null;
+  const cacheAbas = verificacao.tipo === 'autenticado' && cacheSessao.current?.id === verificacao.idCache
+    ? cacheSessao.current.cache
+    : null;
 
   return (
     <AuthContext.Provider value={{ sessao, verificacao, iniciarSessao, recuperarSessao,
-      obterTokenValido, invalidarToken, encerrarSessao, api }}>
+      obterTokenValido, invalidarToken, encerrarSessao, api, cacheAbas }}>
       {children}
     </AuthContext.Provider>
   );
+}
+
+export function useCacheAbas(): CacheAbas {
+  const { cacheAbas } = useAuth();
+  if (cacheAbas === null) throw new Error('O cache exige uma sessão autenticada.');
+  return cacheAbas;
 }
 
 export function useAuth(): EstadoAuth {
