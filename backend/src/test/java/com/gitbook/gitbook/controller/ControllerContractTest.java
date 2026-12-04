@@ -1,6 +1,8 @@
 package com.gitbook.gitbook.controller;
 
 import com.gitbook.gitbook.controller.support.UsuarioAutenticadoResolver;
+import com.gitbook.gitbook.security.LimitadorLogin;
+import com.gitbook.gitbook.security.ResolvedorIpCliente;
 import com.gitbook.gitbook.service.*;
 import com.gitbook.gitbook.service.exceptions.*;
 import com.gitbook.gitbook.dtos.colaboraEm.*;
@@ -25,6 +27,7 @@ class ControllerContractTest {
     private DeadlineService deadlines;
     private ConteudoCapituloService conteudos;
     private UsuarioService usuarios;
+    private LimitadorLogin limitador;
     private MockMvc mvc;
 
     @BeforeEach void setup() {
@@ -32,13 +35,30 @@ class ControllerContractTest {
         deadlines = mock(DeadlineService.class);
         conteudos = mock(ConteudoCapituloService.class);
         usuarios = mock(UsuarioService.class);
+        limitador = mock(LimitadorLogin.class);
         var usuarioAutenticado = mock(UsuarioAutenticadoResolver.class);
         when(usuarioAutenticado.resolver(isNull())).thenReturn(id);
         mvc = MockMvcBuilders.standaloneSetup(new ColaboraEmController(colaboracoes, usuarioAutenticado),
                 new DeadlineController(deadlines, usuarioAutenticado),
                 new ConteudoCapituloController(conteudos, usuarioAutenticado),
-                new UsuarioController(usuarios, usuarioAutenticado))
+                new UsuarioController(usuarios, usuarioAutenticado, limitador, new ResolvedorIpCliente("")))
                 .setControllerAdvice(new ApiExceptionHandler()).build();
+    }
+
+    @Test void cadastroBloqueadoNaoChamaServico() throws Exception {
+        doThrow(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.TOO_MANY_REQUESTS))
+                .when(limitador).verificar("192.0.2.10", LimitadorLogin.Operacao.CADASTRO);
+        mvc.perform(post("/api/users")
+                .with(request -> {
+                    request.setRemoteAddr("192.0.2.10");
+                    return request;
+                })
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"nomeUsuario":"Nome","email":"novo@example.com","senha":"SenhaForte123"}
+                        """))
+                .andExpect(status().isTooManyRequests());
+        verifyNoInteractions(usuarios);
     }
 
     @Test void atualizacaoDeContaEncaminhaConfirmacaoEMapeiaRejeicao() throws Exception {

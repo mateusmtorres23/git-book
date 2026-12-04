@@ -857,6 +857,10 @@ O Nginx consulta o DNS interno do Docker com cache de cinco segundos. Se o backe
 
 # 🔒 Segurança
 
+O login aceita até 20 tentativas por IP por minuto e o cadastro público aceita até 5. As cotas são independentes, locais à instância da API e retornam `429 Too Many Requests` quando se esgotam. O cadastro aplica o limite antes de chamar o serviço que calcula o hash e grava o usuário.
+
+A API usa o IP da conexão por padrão. A propriedade `gitbook.auth.proxies-confiaveis` aceita IPs literais separados por vírgula. Preencha-a somente com os endereços confirmados dos proxies que acrescentam o IP do par anterior a `X-Forwarded-For`. Quando o par direto é confiável, a API percorre o cabeçalho da direita para a esquerda e usa o primeiro IP fora da lista. Valide a cadeia no Render tanto pela URL da API quanto pelo rewrite do frontend antes de configurar esses endereços.
+
 Algumas boas práticas recomendadas:
 
 - Utilizar JWT com tempo de expiração adequado;

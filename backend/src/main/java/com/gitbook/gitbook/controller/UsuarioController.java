@@ -4,7 +4,10 @@ import com.gitbook.gitbook.controller.support.UsuarioAutenticadoResolver;
 import com.gitbook.gitbook.dtos.usuario.AtualizarUsuarioRequestDTO;
 import com.gitbook.gitbook.dtos.usuario.UsuarioRequestDTO;
 import com.gitbook.gitbook.dtos.usuario.UsuarioResponseDTO;
+import com.gitbook.gitbook.security.LimitadorLogin;
+import com.gitbook.gitbook.security.ResolvedorIpCliente;
 import com.gitbook.gitbook.service.UsuarioService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +24,13 @@ import java.util.UUID;
 public class UsuarioController {
     private final UsuarioService usuarioService;
     private final UsuarioAutenticadoResolver usuarioAutenticado;
+    private final LimitadorLogin limitadorLogin;
+    private final ResolvedorIpCliente resolvedorIpCliente;
 
     @PostMapping
-    public ResponseEntity<UsuarioResponseDTO> cadastrar(@Valid @RequestBody UsuarioRequestDTO dados) {
+    public ResponseEntity<UsuarioResponseDTO> cadastrar(@Valid @RequestBody UsuarioRequestDTO dados,
+            HttpServletRequest request) {
+        limitadorLogin.verificar(resolvedorIpCliente.resolver(request), LimitadorLogin.Operacao.CADASTRO);
         UsuarioResponseDTO usuario = usuarioService.cadastrarUsuario(dados);
         return ResponseEntity.created(URI.create("/api/users/" + usuario.idUsuario())).body(usuario);
     }
