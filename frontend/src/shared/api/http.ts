@@ -99,6 +99,7 @@ export function extrairMensagemErro(erro: unknown, fallback = 'Ocorreu um erro i
 
 export function criarClienteApi(
   obterTokenValido: (tokenRecusado?: string) => Promise<string | null>,
+  invalidarToken?: (tokenRecusado: string) => void,
 ): ClienteApi {
   async function executarComToken(
     caminho: string,
@@ -148,6 +149,7 @@ export function criarClienteApi(
           throw new ErroApi(401, 'naoAutenticado', mensagemPadraoPorStatus(401));
         }
         resposta = await executarComToken(caminho, opcoes, novoToken);
+        if (resposta.status === 401) invalidarToken?.(novoToken);
       }
 
       if (!resposta.ok) {

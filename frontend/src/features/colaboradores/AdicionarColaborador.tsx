@@ -8,7 +8,7 @@ import { adicionarColaborador } from './colaboracoes.api';
 
 export function AdicionarColaborador({ idLivro, aoAdicionar }: {
   idLivro: string;
-  aoAdicionar: (colaboracao: Colaboracao) => void;
+  aoAdicionar: (colaboracao: Colaboracao, emailInformado: string) => void;
 }) {
   const { api } = useAuth();
   const { executar, erro, emAndamento } = useMutacao('Não foi possível atualizar os colaboradores.');
@@ -23,7 +23,7 @@ export function AdicionarColaborador({ idLivro, aoAdicionar }: {
     if (!endereco) return;
     void executar((signal) => adicionarColaborador(api, idLivro, endereco, cargo, signal), (colaboracao) => {
       definirEmail('');
-      aoAdicionar(colaboracao);
+      aoAdicionar(colaboracao, endereco);
     });
   }
 
