@@ -1,0 +1,967 @@
+/* ==========================================================================
+   Landing Page Editorial — Gitbook (Warm Cream & Bordô)
+   Prioridade tonal: Creme quente (#FAF5EA / #EFE7D8) + Bordô (#4D0909),
+   mantendo #FFFCF6 como papel secundário de leitura e destaque.
+   ========================================================================== */
+
+.landing-page {
+  min-block-size: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  color: var(--color-text);
+  overflow-x: clip;
+}
+
+.landing-container {
+  width: min(100%, 76rem);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3.5vw, 2rem);
+}
+
+/* Cabeçalho fixo em Cream Surface */
+.landing-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-hover);
+}
+
+.landing-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-block-size: 4.35rem;
+  padding-block: 0.65rem;
+}
+
+.landing-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.landing-nav-link {
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding-block: 0.25rem;
+  border-bottom: 2px solid transparent;
+  transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-nav-link:hover {
+    color: var(--color-primary);
+    border-bottom-color: var(--color-primary);
+  }
+}
+
+.landing-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Ato 1 — Hero Editorial em Largura Total + Vitrine Encadernada em Bordô
+   ========================================================================== */
+
+.landing-hero {
+  padding-block: clamp(2.75rem, 6.5vw, 5.25rem) clamp(3.25rem, 7vw, 5.5rem);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.landing-hero-copy {
+  max-inline-size: 56rem;
+  margin-inline: auto;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.1rem, 2.4vw, 1.65rem);
+}
+
+.landing-headline {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 5.6vw, 4.35rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+
+.landing-headline em {
+  font-style: italic;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.landing-subhead {
+  margin: 0;
+  max-inline-size: 58ch;
+  font-size: clamp(1rem, 1.5vw, 1.1875rem);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.landing-hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.landing-cta-primary,
+.landing-cta-secondary {
+  min-block-size: 2.9rem;
+  padding: 0.65rem 1.45rem;
+  font-size: 0.975rem;
+  border-radius: var(--radius-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-cta-primary:hover:not(:disabled) {
+    box-shadow: var(--shadow-glow-primary);
+  }
+}
+
+.landing-rule-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.landing-rule-strip li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.landing-rule-dot {
+  inline-size: 0.38rem;
+  block-size: 0.38rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  flex-shrink: 0;
+}
+
+/* Vitrine ampla da mesa de trabalho — barra superior em Deep Bordeaux */
+.landing-showcase {
+  margin-top: clamp(2.5rem, 5.5vw, 4rem);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.showcase-chrome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.9rem clamp(1rem, 2.5vw, 1.5rem);
+  background: var(--color-primary);
+  color: var(--color-bg);
+  border-bottom: 1px solid var(--color-primary-active);
+}
+
+.showcase-book-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  min-inline-size: 0;
+}
+
+.showcase-book-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--color-bg);
+}
+
+.showcase-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  overflow-x: auto;
+  max-inline-size: 100%;
+  padding-block: 0.1rem;
+}
+
+.showcase-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.25rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--color-bg) 28%, transparent);
+  background: color-mix(in srgb, var(--color-primary-active) 48%, transparent);
+  color: var(--color-bg-subtle);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.showcase-tab:active {
+  transform: scale(0.97);
+}
+
+.showcase-tab:focus-visible {
+  outline: 3px solid var(--color-bg);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .showcase-tab:hover:not(.showcase-tab-active) {
+    background: color-mix(in srgb, var(--color-bg) 16%, transparent);
+    color: var(--color-bg);
+    border-color: color-mix(in srgb, var(--color-bg) 52%, transparent);
+  }
+}
+
+.showcase-tab-active {
+  background: var(--color-bg);
+  border-color: var(--color-bg);
+  color: var(--color-primary);
+}
+
+.showcase-stage {
+  position: relative;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  background: var(--color-bg-subtle);
+  min-block-size: 22.5rem;
+}
+
+/* Vista 1: Editor de capítulos */
+.preview-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(11.5rem, 14.5rem) minmax(0, 1fr) minmax(13rem, 16rem);
+  gap: 1rem;
+  align-items: start;
+}
+
+.preview-pane {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius-md);
+  padding: 0.9rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.preview-pane-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.preview-chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.preview-chapter {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  font-size: 0.84rem;
+  color: var(--color-text);
+}
+
+.preview-chapter-active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.preview-chapter-num {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+/* Papel secundário de leitura pousado sobre a mesa creme */
+.preview-manuscript {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius-md);
+  padding: clamp(1rem, 2.2vw, 1.45rem);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.preview-manuscript-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.preview-manuscript-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.preview-prose {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  line-height: 1.72;
+  color: var(--color-text);
+}
+
+.preview-prose-muted {
+  color: var(--color-text-muted);
+}
+
+.preview-meta-list {
+  margin: 0;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  font-size: 0.82rem;
+}
+
+.preview-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.preview-meta-row dt {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.preview-meta-row dd {
+  margin: 0;
+}
+
+.preview-delta-note {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+/* Vista 2: Pull Request com Diff + Sugestão */
+.preview-pr-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(15rem, 0.95fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.preview-diff-card {
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.preview-diff-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0.95rem;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.preview-diff-lines {
+  display: grid;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.preview-diff-line {
+  padding: 0.45rem 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.preview-diff-ctx {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.preview-diff-rem {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.preview-diff-add {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.preview-suggestion-box {
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+  padding: 0.95rem;
+  display: grid;
+  gap: 0.55rem;
+  color: var(--color-warning);
+}
+
+.preview-suggestion-quote {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--color-text);
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.preview-suggestion-rule {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--color-warning);
+}
+
+/* Vista 3: Histórico imutável */
+.preview-history-grid {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.preview-commit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.preview-commit-item {
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-hover);
+  background: var(--color-surface);
+  display: grid;
+  gap: 0.3rem;
+}
+
+.preview-commit-item-active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
+
+.preview-commit-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+}
+
+.preview-commit-msg {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.preview-commit-author {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.showcase-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem clamp(1rem, 2.5vw, 1.5rem);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+/* ==========================================================================
+   Ato 2 — Faixa Editorial de Contraste (Deep Bordeaux)
+   ========================================================================== */
+
+.landing-bordeaux-band {
+  background: var(--color-primary);
+  color: var(--color-bg);
+  padding-block: clamp(3.5rem, 7vw, 5.75rem);
+  scroll-margin-top: 4.5rem;
+}
+
+/* Garante contraste alto para qualquer <code> (no título E no texto) sobre bordô */
+.landing-bordeaux-band code {
+  background: color-mix(in srgb, var(--color-primary-active) 68%, transparent);
+  color: var(--color-bg);
+  border: 1px solid color-mix(in srgb, var(--color-bg) 32%, transparent);
+  font-weight: 600;
+}
+
+.bordeaux-band-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: center;
+}
+
+.bordeaux-band-title {
+  margin: 0 0 1rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  color: var(--color-bg);
+  text-wrap: balance;
+}
+
+.bordeaux-band-title code {
+  font-size: 0.84em;
+  padding: 0.04em 0.34em;
+  border-radius: var(--radius-sm);
+  vertical-align: baseline;
+}
+
+.bordeaux-band-body {
+  margin: 0;
+  max-inline-size: 48ch;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--color-bg-subtle);
+}
+
+.workflow-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.workflow-step {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: baseline;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--color-bg) 22%, transparent);
+  background: color-mix(in srgb, var(--color-primary-active) 48%, transparent);
+}
+
+.workflow-step-token {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-primary-border);
+}
+
+.workflow-step-copy {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.workflow-step-copy strong {
+  font-size: 0.98rem;
+  color: var(--color-bg);
+}
+
+.workflow-step-copy span {
+  font-size: 0.89rem;
+  line-height: 1.5;
+  color: var(--color-bg-subtle);
+}
+
+/* ==========================================================================
+   Ato 3 — Índice Editorial dos Papéis (Linhas sobre Cream Surface)
+   ========================================================================== */
+
+.landing-section {
+  padding-block: clamp(3.5rem, 7.5vw, 5.75rem);
+  background: var(--color-surface);
+  scroll-margin-top: 4.5rem;
+}
+
+.landing-section-subtle {
+  background: var(--color-bg-subtle);
+  border-top: 1px solid var(--color-border-hover);
+  border-bottom: 1px solid var(--color-border-hover);
+}
+
+.section-header-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem clamp(1.5rem, 4vw, 3.5rem);
+  align-items: end;
+  margin-bottom: clamp(2rem, 4.5vw, 3.25rem);
+}
+
+.landing-h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 3.4vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+
+.landing-section-lead {
+  margin: 0;
+  max-inline-size: 52ch;
+  font-size: 1rem;
+  line-height: 1.62;
+  color: var(--color-text-muted);
+}
+
+.roles-index {
+  border-top: 1px solid var(--color-border-hover);
+}
+
+.role-row {
+  display: grid;
+  grid-template-columns: minmax(11rem, 0.8fr) minmax(0, 1.05fr) minmax(0, 1.35fr);
+  gap: 0.85rem clamp(1.25rem, 3vw, 2.5rem);
+  align-items: start;
+  padding-block: clamp(1.35rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--color-border-hover);
+}
+
+.role-row-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.role-row-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-primary);
+}
+
+.role-row-summary {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.role-row-details {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+/* ==========================================================================
+   Ato 4 — Garantias Editoriais em Grade Assimétrica (Creme Areia)
+   ========================================================================== */
+
+.guarantees-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.guarantee-block {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.25rem, 2.8vw, 1.85rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.guarantee-wide {
+  grid-column: span 7;
+}
+
+.guarantee-narrow {
+  grid-column: span 5;
+}
+
+.guarantee-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--color-text);
+}
+
+.guarantee-text {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.62;
+  color: var(--color-text-muted);
+  max-inline-size: 56ch;
+}
+
+.guarantee-artifact {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--color-text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* ==========================================================================
+   Ato 5 — Fechamento Editorial (Painel Bordô sobre Creme) e Rodapé
+   ========================================================================== */
+
+.landing-closing {
+  padding-block: clamp(3.25rem, 6.5vw, 5rem);
+  background: var(--color-surface);
+}
+
+.landing-closing-card {
+  background: var(--color-primary);
+  color: var(--color-bg);
+  border: 1px solid var(--color-primary-active);
+  border-radius: var(--radius-xl);
+  padding: clamp(2.25rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3rem);
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+}
+
+.landing-closing-inner {
+  max-inline-size: 42rem;
+  margin-inline: auto;
+  display: grid;
+  justify-items: center;
+  gap: 1.15rem;
+}
+
+.landing-closing-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 3.5vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  color: var(--color-bg);
+  text-wrap: balance;
+}
+
+.landing-closing-subhead {
+  margin: 0;
+  max-inline-size: 54ch;
+  font-size: clamp(0.98rem, 1.4vw, 1.1rem);
+  line-height: 1.6;
+  color: var(--color-bg-subtle);
+}
+
+.btn.landing-cta-inverse {
+  background: var(--color-bg);
+  border-color: var(--color-bg);
+  color: var(--color-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn.landing-cta-inverse:hover:not(:disabled) {
+    background: var(--color-bg-subtle);
+    border-color: var(--color-bg-subtle);
+    color: var(--color-primary-hover);
+  }
+}
+
+.btn.landing-cta-outline-light {
+  background: transparent;
+  border: 1.5px solid color-mix(in srgb, var(--color-bg) 55%, transparent);
+  color: var(--color-bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn.landing-cta-outline-light:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-bg) 12%, transparent);
+    border-color: var(--color-bg);
+  }
+}
+
+.landing-closing-card .btn:focus-visible {
+  outline: 3px solid var(--color-bg);
+  outline-offset: 2px;
+}
+
+.landing-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--color-border-hover);
+  background: var(--color-bg-subtle);
+  padding-block: 1.6rem;
+}
+
+.landing-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.landing-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-primary);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.landing-footer-sep {
+  color: var(--color-border-strong);
+}
+
+/* ==========================================================================
+   Responsividade (768px tablet e 375px mobile — zero overflow horizontal)
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  .preview-editor-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .preview-editor-grid > .preview-manuscript {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .bordeaux-band-grid,
+  .section-header-split {
+    grid-template-columns: 1fr;
+  }
+
+  .role-row {
+    grid-template-columns: minmax(10rem, 0.75fr) minmax(0, 1fr);
+  }
+
+  .role-row-details {
+    grid-column: 1 / -1;
+  }
+
+  .guarantee-wide,
+  .guarantee-narrow {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 768px) {
+  .landing-nav {
+    display: none;
+  }
+
+  .preview-editor-grid,
+  .preview-pr-grid,
+  .preview-history-grid,
+  .role-row {
+    grid-template-columns: 1fr;
+  }
+
+  .guarantee-wide,
+  .guarantee-narrow {
+    grid-column: 1 / -1;
+  }
+
+  .workflow-step {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .landing-header-inner {
+    gap: 0.5rem;
+  }
+
+  .landing-header-actions .btn {
+    padding-inline: 0.7rem;
+    font-size: 0.85rem;
+  }
+
+  .landing-hero-ctas {
+    inline-size: 100%;
+  }
+
+  .landing-hero-ctas .btn {
+    flex: 1 1 9.5rem;
+  }
+}

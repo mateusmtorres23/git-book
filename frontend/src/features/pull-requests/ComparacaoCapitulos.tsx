@@ -1,37 +1,69 @@
+import { StatePanel } from '../../shared/components/StatePanel';
 import { tipoDaAlteracao } from './apresentacaoPullRequest';
 import type { AlteracaoCapitulo, VersaoDeCapitulo } from './pullRequests.api';
 
-function VersaoComparada({ nome, versao }: { nome: string; versao: VersaoDeCapitulo | null }) {
+function classeBadgeTipo(tipo: string): string {
+  const normalizado = tipo.toLowerCase();
+  if (normalizado.includes('adicion')) return 'badge badge-success';
+  if (normalizado.includes('remov') || normalizado.includes('exclu')) return 'badge badge-error';
+  return 'badge badge-info';
+}
+
+function VersaoComparada({ nome, versao, variante }: {
+  nome: string;
+  versao: VersaoDeCapitulo | null;
+  variante: 'before' | 'after';
+}) {
+  const classe = variante === 'before'
+    ? 'diff-pane diff-pane-before'
+    : 'diff-pane diff-pane-after';
+
   return (
-    <div className="pr-versao">
-      <h5>{nome}</h5>
+    <div className={classe}>
+      <h4 className="diff-pane-label">{nome}</h4>
       {versao ? (
         <>
-          <p><strong>{versao.titulo}</strong> · Posição {versao.ordem}</p>
-          <p className="obra-descricao">{versao.conteudo || 'Sem texto.'}</p>
+          <p className="muted-text" style={{ fontSize: '0.85rem' }}>
+            <strong>{versao.titulo}</strong> · Posição #{versao.ordem}
+          </p>
+          <p className="diff-pane-body">{versao.conteudo || 'Sem texto.'}</p>
         </>
-      ) : <p>Capítulo ausente nesta versão.</p>}
+      ) : (
+        <p className="muted-text" style={{ fontStyle: 'italic', fontSize: '0.9rem' }}>
+          Capítulo ausente nesta versão.
+        </p>
+      )}
     </div>
   );
 }
 
 export function ComparacaoCapitulos({ alteracoes }: { alteracoes: AlteracaoCapitulo[] }) {
-  if (!alteracoes.length) return <p role="status">Nenhuma alteração de capítulo nesta proposta.</p>;
+  if (!alteracoes.length) {
+    return (
+      <StatePanel
+        tipo="empty"
+        compacto
+        mensagem="Nenhuma alteração de capítulo nesta proposta."
+      />
+    );
+  }
 
   return (
-    <ol className="pr-lista" role="list">
+    <ol className="pr-list-stack" role="list">
       {alteracoes.map((alteracao) => {
         const { antes, depois, idCapitulo } = alteracao;
-        const titulo = (depois ?? antes)?.titulo;
+        const titulo = (depois ?? antes)?.titulo ?? 'Capítulo sem título';
+        const tipo = tipoDaAlteracao(alteracao);
+
         return (
-          <li className="pr-item" key={idCapitulo}>
-            <div className="obra-acoes">
-              <h4>{titulo}</h4>
-              <span className="pr-situacao">{tipoDaAlteracao(alteracao)}</span>
+          <li className="diff-chapter-card" key={idCapitulo}>
+            <div className="diff-chapter-head">
+              <h3 className="diff-chapter-title">{titulo}</h3>
+              <span className={classeBadgeTipo(tipo)}>{tipo}</span>
             </div>
-            <div className="pr-comparacao">
-              <VersaoComparada nome="Antes · versão base" versao={antes} />
-              <VersaoComparada nome="Depois · proposta" versao={depois} />
+            <div className="diff-columns">
+              <VersaoComparada nome="Antes · versão base" versao={antes} variante="before" />
+              <VersaoComparada nome="Depois · proposta" versao={depois} variante="after" />
             </div>
           </li>
         );

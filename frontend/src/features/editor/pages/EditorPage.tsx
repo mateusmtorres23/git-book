@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { BookAreaLayout } from '../../books/components/BookAreaLayout';
-import { useBookContext } from '../../books/useBookContext';
+import type { ContextoObra } from '../../books/useBookContext';
 import { useApi } from '../../../shared/api/useApi';
 import { ErroApi, extrairMensagemErro } from '../../../shared/api/http';
-import { caminhoNovoPullRequest, rotaHistorico } from '../../../app/rotas';
+import { lerCacheAba, salvarCacheAba } from '../../../shared/cache/tabDataCache';
+import { ConfirmModal } from '../../../shared/components/ModalDialog';
+import { FadeSwitch } from '../../../shared/components/MotionBlocks';
+import { StatePanel } from '../../../shared/components/StatePanel';
+import { ThemedSelect } from '../../../shared/components/ThemedSelect';
+import { caminhoNovoPullRequest, caminhoPullRequest, rotaHistorico } from '../../../app/rotas';
+import { avaliarEstadoBranchPr } from '../../pull-requests/estadoBranchPr';
 import {
   consultarConteudoBranch,
   criarBranch,
@@ -27,30 +32,75 @@ import type { CapituloBase, CapituloRascunho } from '../editor.model';
 type Props = {
   idLivro: string;
   branchInicial: string | null;
+  contexto: ContextoObra;
   aoNavegar: (caminho: string) => void;
+  registrarAntesDeSair: (fn: (() => boolean) | null) => void;
 };
 
-export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
-  const contexto = useBookContext(idLivro);
-  const api = useApi();
+type ConfirmacaoEditor = {
+  titulo: string;
+  descricao: string;
+  textoConfirmar: string;
+  variante?: 'primary' | 'danger';
+  aoConfirmar: () => void;
+} | null;
 
-  const [branches, definirBranches] = useState<Branch[]>([]);
-  const [carregandoBranches, definirCarregandoBranches] = useState(true);
+export function EditorPage({
+  idLivro,
+  branchInicial,
+  contexto,
+  aoNavegar,
+  registrarAntesDeSair,
+}: Props) {
+  const api = useApi();
+  const chaveBranches = `branches:${idLivro}`;
+  const branchesCache = lerCacheAba<Branch[]>(chaveBranches);
+  const idBranchCacheInicial = (() => {
+    if (!branchesCache || branchesCache.length === 0) return null;
+    if (branchInicial && branchesCache.some((b) => b.idBranch === branchInicial)) return branchInicial;
+    if (contexto.usuarioAtual && contexto.meuPapel === 'ESCRITOR') {
+      const propria = branchesCache.find((b) => !b.main && b.idAutor === contexto.usuarioAtual?.idUsuario);
+      if (propria) return propria.idBranch;
+    }
+    return branchesCache[0]?.idBranch ?? null;
+  })();
+  const conteudoCacheInicial = idBranchCacheInicial
+    ? lerCacheAba<{ versao: import('../branches.api').VersaoLivro; prsAbertos: PullRequestResumo[] }>(
+        `editor:content:${idBranchCacheInicial}`,
+      )
+    : undefined;
+  const rascunhoInicialCache = conteudoCacheInicial ? inicializarRascunho(conteudoCacheInicial.versao) : null;
+
+  const [branches, definirBranches] = useState<Branch[]>(branchesCache ?? []);
+  const [carregandoBranches, definirCarregandoBranches] = useState(branchesCache === undefined);
+  const [confirmacaoEditor, definirConfirmacaoEditor] = useState<ConfirmacaoEditor>(null);
   const [erroBranches, definirErroBranches] = useState<string | null>(null);
   const [tentativaBranches, definirTentativaBranches] = useState(0);
 
-  const [idBranchAtiva, definirIdBranchAtiva] = useState<string | null>(null);
+  const [idBranchAtiva, definirIdBranchAtiva] = useState<string | null>(idBranchCacheInicial);
   const [modalBranchAberto, definirModalBranchAberto] = useState(false);
 
-  const [carregandoConteudo, definirCarregandoConteudo] = useState(false);
+  const [carregandoConteudo, definirCarregandoConteudo] = useState(
+    Boolean(idBranchCacheInicial && !conteudoCacheInicial),
+  );
   const [erroConteudo, definirErroConteudo] = useState<string | null>(null);
   const [versaoCargaConteudo, definirVersaoCargaConteudo] = useState(0);
 
-  const [idCommitBase, definirIdCommitBase] = useState<string | null>(null);
-  const [capitulosBase, definirCapitulosBase] = useState<CapituloBase[]>([]);
-  const [rascunho, definirRascunho] = useState<CapituloRascunho[]>([]);
-  const [chaveSelecionada, definirChaveSelecionada] = useState<string | null>(null);
-  const [prsAbertosBranch, definirPrsAbertosBranch] = useState<PullRequestResumo[]>([]);
+  const [idCommitBase, definirIdCommitBase] = useState<string | null>(
+    conteudoCacheInicial?.versao.idCommit ?? null,
+  );
+  const [capitulosBase, definirCapitulosBase] = useState<CapituloBase[]>(
+    rascunhoInicialCache?.base ?? [],
+  );
+  const [rascunho, definirRascunho] = useState<CapituloRascunho[]>(
+    rascunhoInicialCache?.rascunho ?? [],
+  );
+  const [chaveSelecionada, definirChaveSelecionada] = useState<string | null>(
+    rascunhoInicialCache?.rascunho[0]?.chaveLocal ?? null,
+  );
+  const [prsDaBranch, definirPrsDaBranch] = useState<PullRequestResumo[]>(
+    conteudoCacheInicial?.prsAbertos ?? [],
+  );
 
   const [mensagemCommit, definirMensagemCommit] = useState('');
   const [salvandoCommit, definirSalvandoCommit] = useState(false);
@@ -76,6 +126,16 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
     return false;
   }, [branchAtiva, contexto.meuPapel, contexto.usuarioAtual]);
 
+  const prsAbertosBranch = useMemo(
+    () => prsDaBranch.filter((p) => p.status === 'ABERTA'),
+    [prsDaBranch],
+  );
+
+  const estadoPrBranch = useMemo(
+    () => avaliarEstadoBranchPr(branchAtiva, prsDaBranch),
+    [branchAtiva, prsDaBranch],
+  );
+
   const resumo = useMemo(
     () => calcularAlteracoes(capitulosBase, rascunho),
     [capitulosBase, rascunho],
@@ -93,12 +153,15 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
     if (contexto.carregando || contexto.erro) return;
 
     const controller = new AbortController();
-    definirCarregandoBranches(true);
+    if (lerCacheAba<Branch[]>(chaveBranches) === undefined) {
+      definirCarregandoBranches(true);
+    }
     definirErroBranches(null);
 
     listarBranches(api, idLivro, controller.signal)
       .then((lista) => {
         if (controller.signal.aborted) return;
+        salvarCacheAba(chaveBranches, lista);
         definirBranches(lista);
 
         definirIdBranchAtiva((atual) => {
@@ -145,27 +208,35 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
 
     const controller = new AbortController();
     const branch = branches.find((b) => b.idBranch === idBranchAtiva);
+    const chaveConteudo = `editor:content:${idBranchAtiva}`;
+    const cacheConteudo = lerCacheAba<{
+      versao: import('../branches.api').VersaoLivro;
+      prsAbertos: PullRequestResumo[];
+    }>(chaveConteudo);
 
-    definirCarregandoConteudo(true);
+    if (!cacheConteudo) {
+      definirCarregandoConteudo(true);
+    }
     definirErroConteudo(null);
     definirConflitoCommit(null);
     definirErroCommit(null);
 
     const promessaPrs = branch && !branch.main
-      ? listarPullRequestsDaBranch(api, idBranchAtiva, 'ABERTA', controller.signal).catch(() => [])
+      ? listarPullRequestsDaBranch(api, idBranchAtiva, undefined, controller.signal).catch(() => [])
       : Promise.resolve<PullRequestResumo[]>([]);
 
     Promise.all([
       consultarConteudoBranch(api, idBranchAtiva, controller.signal),
       promessaPrs,
     ])
-      .then(([versao, prsAbertos]) => {
+      .then(([versao, prsLista]) => {
         if (controller.signal.aborted) return;
+        salvarCacheAba(chaveConteudo, { versao, prsAbertos: prsLista });
         const inicial = inicializarRascunho(versao);
         definirIdCommitBase(versao.idCommit);
         definirCapitulosBase(inicial.base);
         definirRascunho(inicial.rascunho);
-        definirPrsAbertosBranch(prsAbertos);
+        definirPrsDaBranch(prsLista);
         definirChaveSelecionada((anterior) => {
           if (anterior && inicial.rascunho.some((c) => c.chaveLocal === anterior)) {
             return anterior;
@@ -205,13 +276,35 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
     );
   }, [temAlteracoesNaoSalvas]);
 
+  useEffect(() => {
+    registrarAntesDeSair(confirmarDescarteSeNecessario);
+    return () => registrarAntesDeSair(null);
+  }, [confirmarDescarteSeNecessario, registrarAntesDeSair]);
+
   function trocarBranch(novoIdBranch: string) {
     if (novoIdBranch === idBranchAtiva) return;
-    if (!confirmarDescarteSeNecessario()) return;
+    const aplicarTroca = () => {
+      definirMensagemCommit('');
+      definirSucessoCommit(null);
+      definirIdBranchAtiva(novoIdBranch);
+    };
 
-    definirMensagemCommit('');
-    definirSucessoCommit(null);
-    definirIdBranchAtiva(novoIdBranch);
+    if (temAlteracoesNaoSalvas) {
+      definirConfirmacaoEditor({
+        titulo: 'Trocar de branch e descartar rascunho?',
+        descricao:
+          'Existem alterações locais que ainda não foram registradas em commit. Se trocar de branch agora, o rascunho atual será perdido.',
+        textoConfirmar: 'Descartar e trocar',
+        variante: 'danger',
+        aoConfirmar: () => {
+          definirConfirmacaoEditor(null);
+          aplicarTroca();
+        },
+      });
+      return;
+    }
+
+    aplicarTroca();
   }
 
   async function criarNovaBranch(nome: string) {
@@ -260,19 +353,24 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
 
   function excluirCapitulo(capitulo: CapituloRascunho) {
     if (!podeEditar) return;
-    const confirmou = window.confirm(
-      `Remover o capítulo "${capitulo.titulo.trim() || 'Sem título'}" deste rascunho? A exclusão só entra no histórico quando você salvar o commit.`,
-    );
-    if (!confirmou) return;
-
-    definirRascunho((atual) => {
-      const filtrados = atual.filter((c) => c.chaveLocal !== capitulo.chaveLocal);
-      if (chaveSelecionada === capitulo.chaveLocal) {
-        definirChaveSelecionada(filtrados[0]?.chaveLocal ?? null);
-      }
-      return filtrados;
+    const tituloCap = capitulo.titulo.trim() || 'Sem título';
+    definirConfirmacaoEditor({
+      titulo: 'Remover capítulo do rascunho?',
+      descricao: `O capítulo "${tituloCap}" será removido deste rascunho. A exclusão só entra no histórico quando você salvar o commit.`,
+      textoConfirmar: 'Remover capítulo',
+      variante: 'danger',
+      aoConfirmar: () => {
+        definirConfirmacaoEditor(null);
+        definirRascunho((atual) => {
+          const filtrados = atual.filter((c) => c.chaveLocal !== capitulo.chaveLocal);
+          if (chaveSelecionada === capitulo.chaveLocal) {
+            definirChaveSelecionada(filtrados[0]?.chaveLocal ?? null);
+          }
+          return filtrados;
+        });
+        definirSucessoCommit(null);
+      },
     });
-    definirSucessoCommit(null);
   }
 
   function restaurarExcluido(capitulo: CapituloBase) {
@@ -284,37 +382,47 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
 
   function descartarRascunho() {
     if (!temAlteracoesNaoSalvas && !conflitoCommit) return;
-    if (!window.confirm('Descartar todas as alterações locais e voltar para o último commit salvo?')) {
-      return;
-    }
-
-    definirRascunho(
-      capitulosBase.map((c) => ({
-        chaveLocal: c.idCapitulo,
-        idCapitulo: c.idCapitulo,
-        titulo: c.titulo,
-        ordem: c.ordem,
-        conteudo: c.conteudo,
-      })),
-    );
-    definirChaveSelecionada(capitulosBase[0]?.idCapitulo ?? null);
-    definirMensagemCommit('');
-    definirErroCommit(null);
-    definirConflitoCommit(null);
-    definirSucessoCommit(null);
+    definirConfirmacaoEditor({
+      titulo: 'Descartar alterações locais?',
+      descricao: 'Todas as edições não commitadas serão descartadas e o editor voltará ao último commit salvo desta branch.',
+      textoConfirmar: 'Descartar rascunho',
+      variante: 'danger',
+      aoConfirmar: () => {
+        definirConfirmacaoEditor(null);
+        definirRascunho(
+          capitulosBase.map((c) => ({
+            chaveLocal: c.idCapitulo,
+            idCapitulo: c.idCapitulo,
+            titulo: c.titulo,
+            ordem: c.ordem,
+            conteudo: c.conteudo,
+          })),
+        );
+        definirChaveSelecionada(capitulosBase[0]?.idCapitulo ?? null);
+        definirMensagemCommit('');
+        definirErroCommit(null);
+        definirConflitoCommit(null);
+        definirSucessoCommit(null);
+      },
+    });
   }
 
   function recarregarBaseAposConflito() {
-    if (!window.confirm(
-      'Recarregar a base atualizada da branch descartará o rascunho atual na tela. Se quiser aproveitar algum trecho, copie antes. Deseja recarregar agora?',
-    )) {
-      return;
-    }
-    definirMensagemCommit('');
-    definirConflitoCommit(null);
-    definirErroCommit(null);
-    definirVersaoCargaConteudo((v) => v + 1);
-    definirTentativaBranches((t) => t + 1);
+    definirConfirmacaoEditor({
+      titulo: 'Recarregar base atualizada?',
+      descricao:
+        'Recarregar a base da branch descartará o rascunho atual na tela. Se quiser aproveitar algum trecho, copie antes de confirmar.',
+      textoConfirmar: 'Recarregar agora',
+      variante: 'danger',
+      aoConfirmar: () => {
+        definirConfirmacaoEditor(null);
+        definirMensagemCommit('');
+        definirConflitoCommit(null);
+        definirErroCommit(null);
+        definirVersaoCargaConteudo((v) => v + 1);
+        definirTentativaBranches((t) => t + 1);
+      },
+    });
   }
 
   async function salvarCommit(evento: FormEvent) {
@@ -375,66 +483,115 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
 
   function irParaPullRequest() {
     if (!branchAtiva || branchAtiva.main) return;
+    const destino = caminhoNovoPullRequest(idLivro, branchAtiva.idBranch);
     if (temAlteracoesNaoSalvas) {
-      const continuar = window.confirm(
-        'Você possui alterações não commitadas. Um Pull Request inclui apenas alterações salvas em commits. Deseja continuar para abrir o Pull Request mesmo assim?',
-      );
-      if (!continuar) return;
+      definirConfirmacaoEditor({
+        titulo: 'Abrir Pull Request sem salvar rascunho?',
+        descricao:
+          'Você possui alterações locais não commitadas. O Pull Request incluirá apenas o que já foi salvo em commits.',
+        textoConfirmar: 'Continuar mesmo assim',
+        variante: 'primary',
+        aoConfirmar: () => {
+          definirConfirmacaoEditor(null);
+          aoNavegar(destino);
+        },
+      });
+      return;
     }
-    aoNavegar(caminhoNovoPullRequest(idLivro, branchAtiva.idBranch));
+    aoNavegar(destino);
   }
 
   const contagemTexto = contarPalavrasECaracteres(capituloSelecionado?.conteudo ?? '');
 
   return (
-    <BookAreaLayout
-      idLivro={idLivro}
-      abaAtiva="editor"
-      contexto={contexto}
-      aoNavegar={aoNavegar}
-      antesDeSair={confirmarDescarteSeNecessario}
-    >
+    <>
       {/* Barra superior de Branches e ações principais */}
       <section className="panel editor-toolbar" aria-label="Controle de branches">
         <div className="editor-toolbar-left">
           <div className="branch-selector-group">
-            <label htmlFor="seletor-branch" className="branch-label">Branch</label>
-            <select
+            <label htmlFor="seletor-branch" className="branch-label">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="7" cy="6" r="2.5" stroke="currentColor" strokeWidth="1.8" />
+                <circle cx="7" cy="18" r="2.5" stroke="currentColor" strokeWidth="1.8" />
+                <circle cx="17" cy="9" r="2.5" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M7 8.5V15.5M7 15.5C7 12.2 10.5 11.5 14.5 9.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+              <span>Branch</span>
+            </label>
+            <ThemedSelect
               id="seletor-branch"
-              className="select branch-select"
+              className="branch-select"
               value={idBranchAtiva ?? ''}
-              onChange={(e) => trocarBranch(e.target.value)}
+              options={branches.map((b) => ({
+                value: b.idBranch,
+                label: b.nome,
+                hint: b.main ? 'oficial' : contexto.obterNomeUsuario(b.idAutor),
+              }))}
+              onChange={trocarBranch}
+              placeholder="Carregando branches…"
               disabled={carregandoBranches || branches.length === 0}
-            >
-              {branches.map((b) => (
-                <option key={b.idBranch} value={b.idBranch}>
-                  {b.main
-                    ? `${b.nome} (oficial)`
-                    : `${b.nome} — ${contexto.obterNomeUsuario(b.idAutor)}`}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Selecionar branch ativa"
+            />
           </div>
 
-          {branchAtiva?.main && (
-            <span className="badge badge-info">Somente leitura (main)</span>
-          )}
-          {branchAtiva && !branchAtiva.main && !podeEditar && (
-            <span className="badge badge-warning">Somente leitura</span>
-          )}
-          {podeEditar && temAlteracoesNaoSalvas && (
-            <span className="badge badge-warning">
-              {resumo.alteracoes.length} alteração(ões) não salva(s)
+          <div className="editor-status-badges">
+            {branchAtiva?.main && (
+              <span className="badge badge-info">Somente leitura (main)</span>
+            )}
+            {branchAtiva && !branchAtiva.main && podeEditar && estadoPrBranch.tipo === 'pronta-para-pr' && !carregandoConteudo && (
+        <div className="editor-main-callout editor-pr-callout" role="status">
+          <div className="editor-main-callout-body">
+            <span className="editor-main-callout-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <circle cx="6.5" cy="6.5" r="2.25" stroke="currentColor" strokeWidth="1.8" />
+                <circle cx="6.5" cy="17.5" r="2.25" stroke="currentColor" strokeWidth="1.8" />
+                <circle cx="17.5" cy="17.5" r="2.25" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M6.5 8.75V15.25M17.5 15.25V9.5C17.5 7.7 16.1 6.5 14.25 6.5H12.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
             </span>
-          )}
-          {podeEditar && !temAlteracoesNaoSalvas && !carregandoConteudo && (
-            <span className="badge badge-success">Sem alterações pendentes</span>
-          )}
-          {prsAbertosBranch.length > 0 && (
-            <span className="badge badge-info">
-              {prsAbertosBranch.length} PR(s) aberto(s)
-            </span>
-          )}
+            <p className="editor-main-callout-text">
+              <strong>Commits prontos para revisão:</strong> a branch <code>{branchAtiva.nome}</code> está à frente da origem (<code>{estadoPrBranch.hashCurto}</code>) e ainda não possui Pull Request aberto para a <code>main</code>.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={irParaPullRequest}
+          >
+            Comparar e abrir PR →
+          </button>
+        </div>
+      )}
+
+      {branchAtiva && !branchAtiva.main && !podeEditar && (
+              <span className="badge badge-warning">Somente leitura</span>
+            )}
+            {podeEditar && temAlteracoesNaoSalvas && (
+              <span className="badge badge-warning">
+                {resumo.alteracoes.length} alteração(ões) não salva(s)
+              </span>
+            )}
+            {podeEditar && !temAlteracoesNaoSalvas && !carregandoConteudo && estadoPrBranch.tipo === 'pronta-para-pr' && (
+              <span className="badge badge-pr-ready">Pronta para PR</span>
+            )}
+            {podeEditar && !temAlteracoesNaoSalvas && !carregandoConteudo && estadoPrBranch.tipo === 'integrada' && (
+              <span className="badge badge-success">Integrada na main</span>
+            )}
+            {podeEditar && !temAlteracoesNaoSalvas && !carregandoConteudo
+              && estadoPrBranch.tipo !== 'pronta-para-pr'
+              && estadoPrBranch.tipo !== 'integrada' && (
+              <span className="badge badge-success">Sem alterações pendentes</span>
+            )}
+            {prsAbertosBranch.length > 0 && (
+              <button
+                type="button"
+                className="badge badge-warning editor-pr-badge-btn"
+                onClick={() => aoNavegar(caminhoPullRequest(idLivro, prsAbertosBranch[0].idPullRequest))}
+              >
+                {prsAbertosBranch.length} PR(s) aberto(s) →
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="actions-row">
@@ -443,7 +600,19 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={() => {
-                if (confirmarDescarteSeNecessario()) {
+                if (temAlteracoesNaoSalvas) {
+                  definirConfirmacaoEditor({
+                    titulo: 'Criar nova branch e descartar rascunho?',
+                    descricao:
+                      'Você possui alterações locais não commitadas nesta branch. Ao criar e mudar para a nova branch, o rascunho atual será perdido.',
+                    textoConfirmar: 'Descartar e continuar',
+                    variante: 'danger',
+                    aoConfirmar: () => {
+                      definirConfirmacaoEditor(null);
+                      definirModalBranchAberto(true);
+                    },
+                  });
+                } else {
                   definirModalBranchAberto(true);
                 }
               }}
@@ -456,8 +625,21 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={() => {
-                if (confirmarDescarteSeNecessario()) {
-                  aoNavegar(rotaHistorico(idLivro, branchAtiva.idBranch));
+                const destino = rotaHistorico(idLivro, branchAtiva.idBranch);
+                if (temAlteracoesNaoSalvas) {
+                  definirConfirmacaoEditor({
+                    titulo: 'Sair do editor e descartar rascunho?',
+                    descricao:
+                      'Existem alterações não salvas em commit. Se abrir o histórico agora, seu rascunho local será perdido.',
+                    textoConfirmar: 'Descartar e ir ao histórico',
+                    variante: 'danger',
+                    aoConfirmar: () => {
+                      definirConfirmacaoEditor(null);
+                      aoNavegar(destino);
+                    },
+                  });
+                } else {
+                  aoNavegar(destino);
                 }
               }}
             >
@@ -484,35 +666,72 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
 
       {/* Alertas contextuais de permissão, conflito e feedback */}
       {erroBranches && (
-        <div className="panel">
-          <div className="alert alert-error" role="alert">{erroBranches}</div>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => definirTentativaBranches((n) => n + 1)}
-          >
-            Tentar novamente
-          </button>
-        </div>
+        <StatePanel
+          tipo="error"
+          titulo="Não foi possível carregar as branches"
+          mensagem={erroBranches}
+          acao={(
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => definirTentativaBranches((n) => n + 1)}
+            >
+              Tentar novamente
+            </button>
+          )}
+        />
       )}
 
       {branchAtiva?.main && (
-        <div className="alert alert-info editor-banner" role="status">
-          <span>
-            A branch <code>main</code> representa a versão oficial da obra e só é atualizada pela aprovação de um Pull Request.
-            {podeCriarBranch
-              ? ' Selecione uma branch de trabalho ou crie uma nova para editar capítulos.'
-              : ' Você está visualizando a versão oficial em modo leitura.'}
-          </span>
+        <div className="editor-main-callout" role="status">
+          <div className="editor-main-callout-body">
+            <span className="editor-main-callout-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M8 11V7.5a4 4 0 0 1 8 0V11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+            </span>
+            <p className="editor-main-callout-text">
+              <strong>Branch oficial protegida:</strong> a <code>main</code> só recebe alterações por aprovação de Pull Request.
+              {podeCriarBranch
+                ? ' Crie ou selecione uma branch de trabalho para editar capítulos.'
+                : ' Você está visualizando a versão oficial em modo leitura.'}
+            </p>
+          </div>
           {podeCriarBranch && (
             <button
               type="button"
               className="btn btn-primary btn-sm"
               onClick={() => definirModalBranchAberto(true)}
             >
-              Criar branch de trabalho
+              + Criar branch de trabalho
             </button>
           )}
+        </div>
+      )}
+
+      {branchAtiva && !branchAtiva.main && podeEditar && estadoPrBranch.tipo === 'pronta-para-pr' && !carregandoConteudo && (
+        <div className="editor-main-callout editor-pr-callout" role="status">
+          <div className="editor-main-callout-body">
+            <span className="editor-main-callout-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <circle cx="6.5" cy="6.5" r="2.25" stroke="currentColor" strokeWidth="1.8" />
+                <circle cx="6.5" cy="17.5" r="2.25" stroke="currentColor" strokeWidth="1.8" />
+                <circle cx="17.5" cy="17.5" r="2.25" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M6.5 8.75V15.25M17.5 15.25V9.5C17.5 7.7 16.1 6.5 14.25 6.5H12.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+            </span>
+            <p className="editor-main-callout-text">
+              <strong>Commits prontos para revisão:</strong> a branch <code>{branchAtiva.nome}</code> está à frente da origem (<code>{estadoPrBranch.hashCurto}</code>) e ainda não possui Pull Request aberto para a <code>main</code>.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={irParaPullRequest}
+          >
+            Comparar e abrir PR →
+          </button>
         </div>
       )}
 
@@ -544,21 +763,24 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
       )}
 
       {/* Área principal do Editor */}
+      <FadeSwitch chave={carregandoBranches || carregandoConteudo ? 'carregando' : erroConteudo ? 'erro' : 'pronto'}>
       {carregandoBranches || carregandoConteudo ? (
-        <section className="panel" role="status">
-          <p className="muted-text">Carregando capítulos da branch…</p>
-        </section>
+        <StatePanel tipo="loading" mensagem="Carregando capítulos da branch…" />
       ) : erroConteudo ? (
-        <section className="panel">
-          <div className="alert alert-error" role="alert">{erroConteudo}</div>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => definirVersaoCargaConteudo((v) => v + 1)}
-          >
-            Tentar novamente
-          </button>
-        </section>
+        <StatePanel
+          tipo="error"
+          titulo="Não foi possível carregar o conteúdo da branch"
+          mensagem={erroConteudo}
+          acao={(
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => definirVersaoCargaConteudo((v) => v + 1)}
+            >
+              Tentar novamente
+            </button>
+          )}
+        />
       ) : (
         <div className="editor-grid">
           {/* Coluna 1: Lista e ordenação de capítulos */}
@@ -618,7 +840,9 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
                             onClick={() => reordenar(cap.chaveLocal, 'subir')}
                             title="Mover para cima"
                           >
-                            ↑
+                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                              <path d="M8 12.5V3.5M4.25 7.25L8 3.5L11.75 7.25" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
                           </button>
                           <button
                             type="button"
@@ -628,7 +852,9 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
                             onClick={() => reordenar(cap.chaveLocal, 'descer')}
                             title="Mover para baixo"
                           >
-                            ↓
+                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                              <path d="M8 3.5V12.5M4.25 8.75L8 12.5L11.75 8.75" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
                           </button>
                           <button
                             type="button"
@@ -637,7 +863,9 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
                             onClick={() => excluirCapitulo(cap)}
                             title="Excluir capítulo"
                           >
-                            ✕
+                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                              <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                            </svg>
                           </button>
                         </div>
                       )}
@@ -672,6 +900,15 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
           <section className="panel editor-main" aria-label="Conteúdo do capítulo">
             {capituloSelecionado ? (
               <>
+                <div className="editor-manuscript-bar">
+                  <span className="muted-text">
+                    Capítulo <code>#{capituloSelecionado.ordem}</code>
+                  </span>
+                  <span className={podeEditar ? 'badge badge-success' : 'badge badge-info'}>
+                    {podeEditar ? 'Modo de edição' : 'Somente leitura'}
+                  </span>
+                </div>
+
                 <div className="field">
                   <label htmlFor="editor-titulo-capitulo">Título do capítulo</label>
                   <input
@@ -713,11 +950,21 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
                 </div>
               </>
             ) : (
-              <div className="empty-editor">
-                <p className="muted-text">
-                  Selecione um capítulo à esquerda ou crie um novo capítulo para começar a escrever.
-                </p>
-              </div>
+              <StatePanel
+                tipo="empty"
+                compacto
+                titulo="Nenhum capítulo selecionado"
+                mensagem={
+                  podeEditar
+                    ? 'Selecione um capítulo à esquerda ou crie um novo capítulo para começar a escrever.'
+                    : 'Esta versão ainda não possui capítulos registrados.'
+                }
+                acao={podeEditar ? (
+                  <button type="button" className="btn btn-primary btn-sm" onClick={adicionarCapitulo}>
+                    + Criar primeiro capítulo
+                  </button>
+                ) : undefined}
+              />
             )}
           </section>
 
@@ -728,7 +975,7 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
             <dl className="commit-meta">
               <div>
                 <dt>Branch</dt>
-                <dd><code>{branchAtiva?.nome ?? '—'}</code></dd>
+                <dd><code>{branchAtiva?.nome ?? 'nenhuma'}</code></dd>
               </div>
               <div>
                 <dt>Base atual</dt>
@@ -811,12 +1058,23 @@ export function EditorPage({ idLivro, branchInicial, aoNavegar }: Props) {
           </aside>
         </div>
       )}
+      </FadeSwitch>
 
       <NewBranchModal
         aberto={modalBranchAberto}
         aoFechar={() => definirModalBranchAberto(false)}
         aoCriar={criarNovaBranch}
       />
-    </BookAreaLayout>
+
+      <ConfirmModal
+        aberto={Boolean(confirmacaoEditor)}
+        titulo={confirmacaoEditor?.titulo ?? ''}
+        descricao={confirmacaoEditor?.descricao}
+        textoConfirmar={confirmacaoEditor?.textoConfirmar ?? 'Confirmar'}
+        variante={confirmacaoEditor?.variante ?? 'primary'}
+        aoConfirmar={() => confirmacaoEditor?.aoConfirmar()}
+        aoCancelar={() => definirConfirmacaoEditor(null)}
+      />
+    </>
   );
 }

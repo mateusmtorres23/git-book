@@ -19,16 +19,24 @@ export type ContextoObra = {
   recarregar: () => void;
 };
 
-export function useBookContext(idLivro: string): ContextoObra {
+export function useBookContext(idLivro: string | null): ContextoObra {
   const api = useApi();
   const [tentativa, definirTentativa] = useState(0);
-  const [carregando, definirCarregando] = useState(true);
+  const [carregando, definirCarregando] = useState(Boolean(idLivro));
   const [erro, definirErro] = useState<string | null>(null);
   const [usuarioAtual, definirUsuarioAtual] = useState<Usuario | null>(null);
   const [livro, definirLivro] = useState<Livro | null>(null);
   const [participantes, definirParticipantes] = useState<ParticipanteLivro[]>([]);
 
   useEffect(() => {
+    if (!idLivro) {
+      definirCarregando(false);
+      definirErro(null);
+      definirLivro(null);
+      definirParticipantes([]);
+      return;
+    }
+
     const controller = new AbortController();
     definirCarregando(true);
     definirErro(null);
@@ -69,11 +77,11 @@ export function useBookContext(idLivro: string): ContextoObra {
   }, [participantes, usuarioAtual]);
 
   const meuPapel = useMemo<CargoColab | null>(() => {
-    if (!usuarioAtual) return null;
+    if (!idLivro || !usuarioAtual) return null;
     if (livro && livro.idDono === usuarioAtual.idUsuario) return 'GESTOR';
     const encontrado = participantes.find((p) => p.idUsuario === usuarioAtual.idUsuario);
     return encontrado?.papel ?? null;
-  }, [livro, participantes, usuarioAtual]);
+  }, [idLivro, livro, participantes, usuarioAtual]);
 
   function obterNomeUsuario(idUsuario: string | null | undefined): string {
     if (!idUsuario) return 'Desconhecido';

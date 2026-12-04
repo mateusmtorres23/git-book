@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
 import { useAuth } from '../features/auth/AuthProvider';
+import { AuthLayout } from '../features/auth/components/AuthLayout';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
-import { DeadlinesPage } from '../features/deadlines/pages/DeadlinesPage';
-import { EditorPage } from '../features/editor/pages/EditorPage';
-import { HistoryPage } from '../features/history/pages/HistoryPage';
-import { AreaObraPage } from '../features/obras/AreaObraPage';
-import { NovaObraPage } from '../features/obras/NovaObraPage';
-import { HomePage } from '../pages/HomePage';
-import { caminhoNovaObra, caminhoObra, caminhoPullRequest, destinoDepoisDoLogin, lerRotaObra } from './rotas';
+import { LandingPage } from '../features/landing/LandingPage';
+import { PageTransition } from '../shared/components/PageTransition';
+import { StatePanel } from '../shared/components/StatePanel';
+import { AuthenticatedArea } from './AuthenticatedArea';
+import { destinoDepoisDoLogin } from './rotas';
 
 const caminhoCadastro = '/cadastro';
 const caminhoLogin = '/login';
@@ -33,7 +33,9 @@ function lerNavegacao() {
 export function App() {
   const [{ caminho, busca, cadastro, retorno }, definirNavegacao] = useState(lerNavegacao);
   const { verificacao, recuperarSessao } = useAuth();
-  const rotaProtegida = caminho !== caminhoCadastro && caminho !== caminhoLogin;
+  const rotaInicial = caminho === '/';
+  const rotaPublica = caminho === caminhoCadastro || caminho === caminhoLogin;
+  const rotaProtegida = !rotaPublica && !rotaInicial;
 
   useEffect(() => {
     function atualizarCaminho() {
@@ -45,17 +47,17 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!rotaProtegida || window.location.pathname !== caminho) return;
+    if (rotaPublica || window.location.pathname !== caminho) return;
 
-    if (verificacao.tipo === 'semSessao') {
+    if (verificacao.tipo === 'verificando') {
+      void recuperarSessao();
+    } else if (verificacao.tipo === 'semSessao' && rotaProtegida) {
       const { pathname, search, hash } = window.location;
       const retorno = destinoDepoisDoLogin(pathname + search + hash);
       window.history.replaceState({ retorno }, '', caminhoLogin);
       definirNavegacao(lerNavegacao());
-    } else if (verificacao.tipo === 'verificando') {
-      void recuperarSessao();
     }
-  }, [caminho, rotaProtegida, verificacao.tipo, recuperarSessao]);
+  }, [caminho, rotaPublica, rotaProtegida, verificacao.tipo, recuperarSessao]);
 
   const navegarPara = useCallback((destino: string) => {
     window.history.pushState(null, '', destino);
@@ -71,7 +73,9 @@ export function App() {
     if (destino.origin !== window.location.origin) return;
 
     evento.preventDefault();
-    const estado = destino.pathname === caminhoCadastro ? { retorno } : null;
+    const estado = destino.pathname === caminhoCadastro || destino.pathname === caminhoLogin
+      ? { retorno }
+      : null;
     window.history.pushState(estado, '', destino);
     definirNavegacao(lerNavegacao());
   }
@@ -98,54 +102,88 @@ export function App() {
     definirNavegacao(lerNavegacao());
   }
 
-  if (caminho === caminhoCadastro) {
-    return <RegisterPage aoCadastrar={abrirLoginAposCadastro} />;
-  }
+  let chavePagina: string;
+  let conteudoPagina: ReactNode;
 
-  if (caminho === caminhoLogin) {
-    return (
-      <LoginPage
-        key={cadastro?.email}
-        emailInicial={cadastro?.email}
-        contaCriada={cadastro?.contaCriada}
-        aoAbrirCadastro={seguirLink}
-        aoAutenticar={abrirInicioAposLogin}
+  if (caminho === caminhoCadastro || caminho === caminhoLogin) {
+    const modo = caminho === caminhoCadastro ? 'cadastro' : 'login';
+    chavePagina = 'auth';
+    conteudoPagina = (
+      <AuthLayout
+        modo={modo}
+        titulo={modo === 'cadastro' ? 'Criar conta' : 'Entrar'}
+        subtitulo={
+          modo === 'cadastro'
+            ? 'Preencha seus dados para começar a escrever e revisar obras.'
+            : 'Acesse suas obras, branches e revisões em andamento.'
+        }
+        aoNavegar={seguirLink}
+      >
+        {modo === 'cadastro' ? (
+          <RegisterPage aoCadastrar={abrirLoginAposCadastro} aoAbrirLogin={seguirLink} />
+        ) : (
+          <LoginPage
+            key={cadastro?.email}
+            emailInicial={cadastro?.email}
+            contaCriada={cadastro?.contaCriada}
+            aoAbrirCadastro={seguirLink}
+            aoAutenticar={abrirInicioAposLogin}
+          />
+        )}
+      </AuthLayout>
+    );
+  } else if (verificacao.tipo === 'autenticado') {
+    chavePagina = 'app';
+    conteudoPagina = (
+      <AuthenticatedArea
+        caminho={caminho}
+        busca={busca}
+        navegarPara={navegarPara}
+        seguirLink={seguirLink}
+        continuarNoDestino={continuarNoDestino}
       />
     );
-  }
-
-  if (verificacao.tipo === 'autenticado') {
-    if (caminho.replace(/\/$/, '') === caminhoNovaObra) {
-      return <NovaObraPage seguirLink={seguirLink} aoCriar={(idLivro) => continuarNoDestino(caminhoObra(idLivro))} />;
-    }
-    const rota = lerRotaObra(caminho, busca);
-    if (rota) {
-      const { idLivro, secao } = rota;
-      const branch = new URLSearchParams(busca).get('branch')?.toLowerCase() ?? null;
-      switch (secao) {
-        case 'editor':
-          return <EditorPage key={`${idLivro}/${branch ?? ''}`} idLivro={idLivro}
-            branchInicial={branch} aoNavegar={navegarPara} />;
-        case 'historico':
-          return <HistoryPage key={`${idLivro}/${branch ?? ''}`} idLivro={idLivro}
-            branchInicial={branch} aoNavegar={navegarPara} />;
-        case 'prazos':
-          return <DeadlinesPage key={idLivro} idLivro={idLivro} aoNavegar={navegarPara} />;
-      }
-      return <AreaObraPage key={rota.idLivro} rota={rota} seguirLink={seguirLink}
-        aoAbrirPullRequest={(idPullRequest) => continuarNoDestino(caminhoPullRequest(rota.idLivro, idPullRequest))} />;
-    }
-    return <HomePage aoAbrirObra={seguirLink} />;
-  }
-
-  if (verificacao.tipo === 'erro') {
-    return (
-      <main>
-        <p role="alert">{verificacao.mensagem}</p>
-        <button type="button" onClick={() => void recuperarSessao()}>Tentar novamente</button>
+  } else if (rotaInicial) {
+    chavePagina = 'landing';
+    conteudoPagina = <LandingPage aoNavegar={seguirLink} />;
+  } else if (verificacao.tipo === 'erro') {
+    chavePagina = 'sessao-erro';
+    conteudoPagina = (
+      <main className="session-gate-shell">
+        <StatePanel
+          tipo="error"
+          titulo="Falha ao verificar sua sessão"
+          mensagem={verificacao.mensagem}
+          acao={(
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => void recuperarSessao()}
+            >
+              Tentar novamente
+            </button>
+          )}
+        />
+      </main>
+    );
+  } else {
+    chavePagina = 'sessao-verificando';
+    conteudoPagina = (
+      <main className="session-gate-shell">
+        <StatePanel tipo="loading" mensagem="Verificando sessão…" />
       </main>
     );
   }
 
-  return <main><p role="status">Verificando sessão…</p></main>;
+  return (
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence
+        mode="wait"
+        initial={false}
+        onExitComplete={() => window.scrollTo({ top: 0, behavior: 'auto' })}
+      >
+        <PageTransition key={chavePagina}>{conteudoPagina}</PageTransition>
+      </AnimatePresence>
+    </MotionConfig>
+  );
 }
