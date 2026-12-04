@@ -1,6 +1,7 @@
 package com.gitbook.gitbook.controller;
 
 import com.gitbook.gitbook.controller.support.UsuarioAutenticadoResolver;
+import com.gitbook.gitbook.dtos.usuario.AtualizarUsuarioRequestDTO;
 import com.gitbook.gitbook.dtos.usuario.UsuarioRequestDTO;
 import com.gitbook.gitbook.dtos.usuario.UsuarioResponseDTO;
 import com.gitbook.gitbook.service.UsuarioService;
@@ -41,7 +42,7 @@ public class UsuarioController {
 
     @PutMapping("/{idUsuario}")
     public ResponseEntity<UsuarioResponseDTO> atualizar(@PathVariable UUID idUsuario,
-            @Valid @RequestBody UsuarioRequestDTO dados, Authentication autenticacao) {
+            @Valid @RequestBody AtualizarUsuarioRequestDTO dados, Authentication autenticacao) {
         exigirPropriaConta(idUsuario, autenticacao);
         return ResponseEntity.ok(usuarioService.atualizarUsuario(idUsuario, dados));
     }

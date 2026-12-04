@@ -1,5 +1,6 @@
 package com.gitbook.gitbook.service.implementations;
 
+import com.gitbook.gitbook.dtos.usuario.AtualizarUsuarioRequestDTO;
 import com.gitbook.gitbook.dtos.usuario.UsuarioRequestDTO;
 import com.gitbook.gitbook.dtos.usuario.UsuarioResponseDTO;
 import com.gitbook.gitbook.models.Usuario;
@@ -10,6 +11,7 @@ import com.gitbook.gitbook.service.exceptions.ConflitoNegocioException;
 import com.gitbook.gitbook.service.exceptions.RecursoNaoEncontradoException;
 import com.gitbook.gitbook.service.support.EmailUsuario;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,18 +67,23 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     @Transactional
-    public UsuarioResponseDTO atualizarUsuario(UUID idUsuario, UsuarioRequestDTO dto) {
+    public UsuarioResponseDTO atualizarUsuario(UUID idUsuario, AtualizarUsuarioRequestDTO dto) {
         Usuario usuario = usuarioRepository.findByIdForUpdate(idUsuario)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado."));
 
         String email = EmailUsuario.normalizar(dto.email());
-        if (!usuario.getEmail().equals(email) && usuarioRepository.existsByEmail(email)) {
+        boolean emailAlterado = !usuario.getEmail().equals(email);
+        if ((emailAlterado || dto.senha() != null) && (dto.senhaAtual() == null || dto.senhaAtual().isBlank()
+                || !passwordEncoder.matches(dto.senhaAtual(), usuario.getSenhaHash()))) {
+            throw new AccessDeniedException("Confirme a senha atual para alterar o e-mail ou a senha.");
+        }
+        if (emailAlterado && usuarioRepository.existsByEmail(email)) {
             throw new ConflitoNegocioException("O e-mail já está cadastrado.");
         }
 
         usuario.setNomeUsuario(dto.nomeUsuario());
         usuario.setEmail(email);
-        boolean senhaAlterada = !passwordEncoder.matches(dto.senha(), usuario.getSenhaHash());
+        boolean senhaAlterada = dto.senha() != null && !passwordEncoder.matches(dto.senha(), usuario.getSenhaHash());
         if (senhaAlterada) {
             usuario.setSenhaHash(passwordEncoder.encode(dto.senha()));
         }

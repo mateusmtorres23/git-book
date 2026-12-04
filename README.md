@@ -630,6 +630,8 @@ npm run preview
 
 # 🔐 Autenticação
 
+Para alterações de credenciais, consulte o [contrato de atualização da própria conta](#atualização-da-própria-conta).
+
 O Gitbook utiliza **JWT (JSON Web Token)** para autenticação e autorização.
 
 Fluxo simplificado:
@@ -787,6 +789,12 @@ Exemplo conceitual:
 > Os endpoints apresentados são uma referência arquitetural e devem ser ajustados de acordo com a implementação real da API.
 
 As rotas implementadas de Branch, Commit, CommitPai e PullRequest, seus códigos HTTP e o contrato de autenticação estão em [API de versionamento](backend/docs/api-versionamento.md).
+
+## Atualização da própria conta
+
+`PUT /api/users/{idUsuario}` exige um Bearer válido do titular da conta. O corpo inclui `nomeUsuario` e `email`. O campo `senha` é opcional e contém a nova senha. Envie a senha vigente em `senhaAtual` ao alterar o e-mail ou preencher `senha`.
+
+A atualização bem-sucedida retorna `200 OK`. Se uma troca de credencial for solicitada com a senha atual ausente ou incorreta, a API retorna `403 Forbidden` e a conta permanece intacta. A troca de senha revoga as sessões do usuário.
 
 ---
 
