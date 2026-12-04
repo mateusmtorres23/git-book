@@ -889,7 +889,7 @@ No teste público do deploy, a API direta e o rewrite retornaram `401` nas 21 te
 
 ## Estado do Terraform no Render
 
-O frontend principal é [gitbook-frontend.onrender.com](https://gitbook-frontend.onrender.com). O Terraform também registra o Static Site `gitbook`, ao qual o Render atribuiu `gitbook-nhyy.onrender.com` na tentativa de obter o endereço curto. A saída `frontend_url` aponta para o site principal.
+O frontend é [gitbook-frontend.onrender.com](https://gitbook-frontend.onrender.com), disponível na saída `frontend_url` do Terraform.
 
 Para administrar o deploy existente em outro checkout, reutilize o estado local protegido de `infra/render`. Sem esse estado, importe os recursos já existentes antes do primeiro `apply`. Na sessão do Git Bash com as credenciais do Render carregadas, execute `terraform init` em `infra/render` e informe a branch em uso e o ID do grupo.
 
@@ -899,12 +899,11 @@ read -rp 'ID do grupo (evg-...): ' TF_VAR_api_env_group_id
 export TF_VAR_api_env_group_id
 ```
 
-Copie os IDs `srv-...` nas páginas dos três serviços no Render e substitua os valores de exemplo. Importe somente os recursos ausentes em `terraform state list`.
+Copie os IDs `srv-...` nas páginas da API e do Static Site no Render e substitua os valores de exemplo. Importe somente os recursos ausentes em `terraform state list`.
 
 ```bash
 terraform import render_web_service.api srv-ID-DA-API
 terraform import 'render_static_site.frontend["gitbook-frontend"]' srv-ID-DO-SITE-PRINCIPAL
-terraform import 'render_static_site.frontend["gitbook"]' srv-ID-DO-SEGUNDO-SITE
 terraform import render_env_group_link.api "$TF_VAR_api_env_group_id"
 ```
 

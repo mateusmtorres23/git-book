@@ -49,7 +49,7 @@ moved {
 }
 
 resource "render_static_site" "frontend" {
-  for_each = toset(["gitbook", "gitbook-frontend"])
+  for_each = toset(["gitbook-frontend"])
 
   name           = each.key
   repo_url       = "https://github.com/mateusmtorres23/git-book"
