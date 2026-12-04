@@ -13,7 +13,7 @@ provider "render" {}
 
 variable "branch" {
   type        = string
-  description = "Branch publicada no GitHub que contém o backend de deploy."
+  description = "Branch publicada no GitHub usada nos builds da API e do frontend."
 }
 
 variable "api_env_group_id" {
@@ -29,7 +29,7 @@ resource "render_web_service" "api" {
 
   runtime_source = {
     docker = {
-      repo_url        = "https://github.com/mateusmtorres23/Git-Book"
+      repo_url        = "https://github.com/mateusmtorres23/git-book"
       branch          = var.branch
       context         = "backend"
       dockerfile_path = "backend/Dockerfile"
@@ -43,7 +43,39 @@ resource "render_env_group_link" "api" {
   service_ids  = [render_web_service.api.id]
 }
 
+resource "render_static_site" "frontend" {
+  name           = "gitbook-frontend"
+  repo_url       = "https://github.com/mateusmtorres23/git-book"
+  branch         = var.branch
+  root_directory = "frontend"
+  build_command  = "npm ci --include=dev && npm run build"
+  publish_path   = "dist"
+  auto_deploy    = false
+
+  env_vars = {
+    SKIP_INSTALL_DEPS = { value = "true" }
+  }
+
+  routes = [
+    {
+      source      = "/api/*"
+      destination = "${trimsuffix(render_web_service.api.url, "/")}/api/*"
+      type        = "rewrite"
+    },
+    {
+      source      = "/*"
+      destination = "/index.html"
+      type        = "rewrite"
+    },
+  ]
+}
+
 output "api_url" {
   description = "URL pública da API."
   value       = render_web_service.api.url
+}
+
+output "frontend_url" {
+  description = "URL pública do frontend."
+  value       = render_static_site.frontend.url
 }

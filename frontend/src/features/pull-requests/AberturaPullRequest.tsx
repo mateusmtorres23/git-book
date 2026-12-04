@@ -37,7 +37,8 @@ export function AberturaPullRequest({ idLivro, idUsuario, papel, idBranchOrigem,
     );
   }
 
-  const { origens, destino } = opcoesDeAbertura(estado.dados, idLivro, idUsuario, papel);
+  const { origens, destino, indicadaSemCommitProprio } =
+    opcoesDeAbertura(estado.dados, idLivro, idUsuario, papel, idBranchOrigem);
   if (!destino) {
     return (
       <div className="alert alert-error" role="alert">
@@ -46,22 +47,27 @@ export function AberturaPullRequest({ idLivro, idUsuario, papel, idBranchOrigem,
     );
   }
 
+  const aviso = indicadaSemCommitProprio
+    ? 'Salve um commit com alterações nesta branch antes de abrir o pull request.'
+    : null;
+
   if (!origens.length) {
     return (
       <StatePanel
         tipo="empty"
         titulo="Nenhuma branch pronta para Pull Request"
-        mensagem="Registre ao menos um commit em uma branch de trabalho autorizada antes de abrir um Pull Request."
+        mensagem={aviso ?? 'Salve um commit com alterações em uma branch de trabalho autorizada antes de abrir um pull request.'}
       />
     );
   }
 
   return (
     <section className="panel narrow-form-panel">
+      {aviso && <div className="alert alert-warning" role="status">{aviso}</div>}
       <FormularioPullRequest
         origens={origens}
         destino={destino}
-        idBranchOrigem={idBranchOrigem}
+        idBranchOrigem={indicadaSemCommitProprio ? null : idBranchOrigem}
         aoAbrir={aoAbrir}
       />
     </section>
