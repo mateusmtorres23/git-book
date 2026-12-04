@@ -859,6 +859,28 @@ O Nginx consulta o DNS interno do Docker com cache de cinco segundos. Se o backe
 
 # 🔒 Segurança
 
+## Configuração da API no Render
+
+Guarde os PEMs locais de deploy em `.secrets/`. O Git ignora essa pasta, os arquivos PEM, `.env.local` e os estados e planos locais do Terraform. Use `.env.example` como referência para o Compose.
+
+Configure o grupo de ambiente da API no painel do Render. O Terraform vincula esse grupo pelo ID fornecido em `api_env_group_id`.
+
+| Variável | Valor esperado |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `render` |
+| `NEON_HOST` | Hostname exato do endpoint direto do Neon, sem esquema nem porta |
+| `NEON_DATABASE` | Nome do banco |
+| `POSTGRES_USER` | Usuário do Neon |
+| `POSTGRES_PASSWORD` | Senha do Neon, inserida no painel |
+| `GITBOOK_JWT_EMISSOR` | Identificador do emissor de deploy |
+| `GITBOOK_JWT_AUDIENCIA` | Audiência dos tokens de deploy |
+| `GITBOOK_JWT_CHAVE_PUBLICA` | `/etc/secrets/jwt-public.pem` |
+| `GITBOOK_JWT_CHAVE_PRIVADA` | `/etc/secrets/jwt-private.pem` |
+
+Adicione `jwt-public.pem` e `jwt-private.pem` como arquivos secretos no mesmo grupo. Remova do grupo qualquer `SPRING_DATASOURCE_URL` antiga, pois essa variável sobrepõe a URL JDBC do perfil `render`.
+
+O perfil `render` exige `sslmode=verify-full` e usa a truststore da JVM para validar a cadeia e o hostname do Neon. Ao validar o deploy, confirme que a imagem confia na CA do Neon e que a API conclui a conexão e a validação ou aplicação das migrações Flyway no PostgreSQL 18. Use evidência do cliente JDBC para verificar o TLS, pois o proxy do Neon termina a conexão TLS antes do PostgreSQL. O Compose continua usando sua configuração local. [TLS no pgJDBC](https://jdbc.postgresql.org/documentation/ssl/) · [Conexão segura no Neon](https://neon.com/docs/connect/connect-securely) · [Segredos no Render](https://render.com/docs/configure-environment-variables)
+
 O login aceita até 20 tentativas por IP por minuto e o cadastro público aceita até 5. As cotas são independentes, locais à instância da API e retornam `429 Too Many Requests` quando se esgotam. O cadastro aplica o limite antes de chamar o serviço que calcula o hash e grava o usuário.
 
 A API usa o IP da conexão por padrão. A propriedade `gitbook.auth.proxies-confiaveis` aceita IPs literais separados por vírgula. Preencha-a somente com os endereços confirmados dos proxies que acrescentam o IP do par anterior a `X-Forwarded-For`. Quando o par direto é confiável, a API percorre o cabeçalho da direita para a esquerda e usa o primeiro IP fora da lista. Valide a cadeia no Render tanto pela URL da API quanto pelo rewrite do frontend antes de configurar esses endereços.
