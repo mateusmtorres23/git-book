@@ -3,6 +3,7 @@ package com.gitbook.gitbook.controller;
 import com.gitbook.gitbook.dtos.auth.LoginRequestDTO;
 import com.gitbook.gitbook.dtos.auth.TokenAcessoResponseDTO;
 import com.gitbook.gitbook.security.LimitadorLogin;
+import com.gitbook.gitbook.security.ResolvedorIpCliente;
 import com.gitbook.gitbook.service.AuthService;
 import com.gitbook.gitbook.service.AuthService.SessaoAutenticada;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,6 +33,7 @@ public class AuthController {
     private static final String COOKIE_RENOVACAO = "__Secure-gitbook-refresh";
     private final AuthService authService;
     private final LimitadorLogin limitadorLogin;
+    private final ResolvedorIpCliente resolvedorIpCliente;
 
     @GetMapping("/csrf")
     public ResponseEntity<CsrfResponse> csrf(CsrfToken csrfToken) {
@@ -42,7 +44,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<TokenAcessoResponseDTO> login(@Valid @RequestBody LoginRequestDTO dados,
             HttpServletRequest request, HttpServletResponse response) {
-        limitadorLogin.verificar(request.getRemoteAddr());
+        limitadorLogin.verificar(resolvedorIpCliente.resolver(request), LimitadorLogin.Operacao.LOGIN);
         return responderComTokens(authService.login(dados.email(), dados.senha()), response);
     }
 

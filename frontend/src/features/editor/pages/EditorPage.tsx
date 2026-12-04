@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import type { ContextoObra } from '../../books/useBookContext';
 import { useApi } from '../../../shared/api/useApi';
 import { ErroApi, extrairMensagemErro } from '../../../shared/api/http';
-import { lerCacheAba, salvarCacheAba } from '../../../shared/cache/tabDataCache';
+import { useCacheAbas } from '../../auth/AuthProvider';
 import { ConfirmModal } from '../../../shared/components/ModalDialog';
 import { FadeSwitch } from '../../../shared/components/MotionBlocks';
 import { StatePanel } from '../../../shared/components/StatePanel';
@@ -53,6 +53,7 @@ export function EditorPage({
   registrarAntesDeSair,
 }: Props) {
   const api = useApi();
+  const { lerCacheAba, salvarCacheAba } = useCacheAbas();
   const chaveBranches = `branches:${idLivro}`;
   const branchesCache = lerCacheAba<Branch[]>(chaveBranches);
   const idBranchCacheInicial = (() => {

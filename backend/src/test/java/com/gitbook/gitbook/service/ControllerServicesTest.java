@@ -9,7 +9,12 @@ import com.gitbook.gitbook.models.*;
 import com.gitbook.gitbook.models.enums.*;
 import com.gitbook.gitbook.dtos.colaboraEm.*;
 import com.gitbook.gitbook.dtos.deadline.*;
+import com.gitbook.gitbook.dtos.usuario.AtualizarUsuarioRequestDTO;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +33,43 @@ class ControllerServicesTest {
             new AcessoLivroService(livros, usuarios, colaboracoes));
     private final DeadlineServiceImpl deadline = new DeadlineServiceImpl(deadlines, usuarios,
             new AcessoLivroService(livros, usuarios, colaboracoes), colaboracoes);
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void exigeSenhaAtualParaTrocarCredenciais(boolean trocarSenha) {
+        var encoder = new BCryptPasswordEncoder(4);
+        var sessoes = mock(SessaoAuthService.class);
+        var servico = new UsuarioServiceImpl(usuarios, encoder, sessoes);
+        var usuario = new Usuario();
+        String emailOriginal = "original@example.com";
+        String senhaOriginal = "SenhaAtual123";
+        String hashOriginal = encoder.encode(senhaOriginal);
+        usuario.setNomeUsuario("Nome original");
+        usuario.setEmail(emailOriginal);
+        usuario.setSenhaHash(hashOriginal);
+        when(usuarios.findByIdForUpdate(id)).thenReturn(Optional.of(usuario));
+        when(usuarios.saveAndFlush(usuario)).thenReturn(usuario);
+        String email = trocarSenha ? emailOriginal : "novo@example.com";
+        String senha = trocarSenha ? "OutraSenha123" : null;
+
+        assertThrows(AccessDeniedException.class, () -> servico.atualizarUsuario(id,
+                new AtualizarUsuarioRequestDTO("Nome atualizado", email, senha, null)));
+        assertThrows(AccessDeniedException.class, () -> servico.atualizarUsuario(id,
+                new AtualizarUsuarioRequestDTO("Nome atualizado", email, senha, "Incorreta123")));
+        assertThrows(AccessDeniedException.class, () -> servico.atualizarUsuario(id,
+                new AtualizarUsuarioRequestDTO("Nome atualizado", emailOriginal, senhaOriginal, null)));
+        assertEquals("Nome original", usuario.getNomeUsuario());
+        assertEquals(emailOriginal, usuario.getEmail());
+        assertEquals(hashOriginal, usuario.getSenhaHash());
+        verify(usuarios, never()).saveAndFlush(any());
+        verifyNoInteractions(sessoes);
+
+        servico.atualizarUsuario(id, new AtualizarUsuarioRequestDTO("Nome atualizado", email, senha, senhaOriginal));
+        assertEquals(email, usuario.getEmail());
+        assertTrue(encoder.matches(trocarSenha ? senha : senhaOriginal, usuario.getSenhaHash()));
+        verify(usuarios).saveAndFlush(usuario);
+        verify(sessoes, times(trocarSenha ? 1 : 0)).revogarSessoesDoUsuario(id);
+    }
 
     @Test void recursosAusentesLançamExcecaoEspecifica() {
         when(usuarios.findById(outro)).thenReturn(Optional.of(mock(Usuario.class)));

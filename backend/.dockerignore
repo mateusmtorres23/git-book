@@ -1,3 +1,10 @@
 target
 .idea
 *.iml
+**/.env
+**/.env.*
+**/.secrets
+**/*.pem
+**/*.key
+**/jwt_public_key
+**/jwt_private_key

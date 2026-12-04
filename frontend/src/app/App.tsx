@@ -176,7 +176,7 @@ export function App() {
   }
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig key={verificacao.tipo === 'autenticado' ? verificacao.idCache : 'publico'} reducedMotion="user">
       <AnimatePresence
         mode="wait"
         initial={false}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ContextoObra } from '../../books/useBookContext';
 import { useApi } from '../../../shared/api/useApi';
 import { extrairMensagemErro } from '../../../shared/api/http';
-import { lerCacheAba, salvarCacheAba } from '../../../shared/cache/tabDataCache';
+import { useCacheAbas } from '../../auth/AuthProvider';
 import { ConfirmModal } from '../../../shared/components/ModalDialog';
 import { FadeSwitch, StaggerCard } from '../../../shared/components/MotionBlocks';
 import { StatePanel } from '../../../shared/components/StatePanel';
@@ -60,6 +60,7 @@ function classeStatus(status: StatusTask): string {
 
 export function DeadlinesPage({ idLivro, contexto, aoNavegar }: Props) {
   const api = useApi();
+  const { lerCacheAba, salvarCacheAba } = useCacheAbas();
   const chaveCache = `deadlines:${idLivro}`;
   const cacheInicial = lerCacheAba<Deadline[]>(chaveCache);
 

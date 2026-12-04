@@ -5,7 +5,6 @@ import { useAuth } from '../../features/auth/AuthProvider';
 import { buscarUsuarioAtual } from '../../features/books/books.api';
 import type { CargoColab, Usuario } from '../../features/books/books.api';
 import { useApi } from '../api/useApi';
-import { limparCacheAbas } from '../cache/tabDataCache';
 import { GitbookLogo } from './GitbookLogo';
 import { ConfirmModal } from './ModalDialog';
 
@@ -144,7 +143,6 @@ export function AuthenticatedShell({
     definirSaindo(true);
     definirErroSaida(null);
     try {
-      limparCacheAbas();
       const resultado = await encerrarSessao();
       if (resultado.tipo === 'falhaComunicacao') {
         definirErroSaida(resultado.mensagem);

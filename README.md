@@ -630,6 +630,10 @@ npm run preview
 
 # 🔐 Autenticação
 
+Os dados de navegação ficam em um cache em memória por sessão autenticada. A renovação do token da mesma sessão preserva o cache. Nova sessão, logout confirmado ou perda da sessão descartam os dados e impedem que respostas atrasadas voltem a gravá-los.
+
+Para alterações de credenciais, consulte o [contrato de atualização da própria conta](#atualização-da-própria-conta).
+
 O Gitbook utiliza **JWT (JSON Web Token)** para autenticação e autorização.
 
 Fluxo simplificado:
@@ -788,6 +792,12 @@ Exemplo conceitual:
 
 As rotas implementadas de Branch, Commit, CommitPai e PullRequest, seus códigos HTTP e o contrato de autenticação estão em [API de versionamento](backend/docs/api-versionamento.md).
 
+## Atualização da própria conta
+
+`PUT /api/users/{idUsuario}` exige um Bearer válido do titular da conta. O corpo inclui `nomeUsuario` e `email`. O campo `senha` é opcional e contém a nova senha. Envie a senha vigente em `senhaAtual` ao alterar o e-mail ou preencher `senha`.
+
+A atualização bem-sucedida retorna `200 OK`. Se uma troca de credencial for solicitada com a senha atual ausente ou incorreta, a API retorna `403 Forbidden` e a conta permanece intacta. A troca de senha revoga as sessões do usuário.
+
 ---
 
 # 🧪 Testes
@@ -849,7 +859,60 @@ O Nginx consulta o DNS interno do Docker com cache de cinco segundos. Se o backe
 
 # 🔒 Segurança
 
-Algumas boas práticas recomendadas:
+## Configuração da API no Render
+
+Guarde os PEMs locais de deploy em `.secrets/`. O Git ignora essa pasta, os arquivos PEM, `.env.local` e os estados e planos locais do Terraform. Use `.env.example` como referência para o Compose.
+
+Configure o grupo de ambiente da API no painel do Render. O Terraform vincula esse grupo pelo ID fornecido em `api_env_group_id`.
+
+| Variável | Valor esperado |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `render` |
+| `NEON_HOST` | Hostname exato do endpoint direto do Neon, sem esquema nem porta |
+| `NEON_DATABASE` | Nome do banco |
+| `POSTGRES_USER` | Usuário do Neon |
+| `POSTGRES_PASSWORD` | Senha do Neon, inserida no painel |
+| `GITBOOK_JWT_EMISSOR` | Identificador do emissor de deploy |
+| `GITBOOK_JWT_AUDIENCIA` | Audiência dos tokens de deploy |
+| `GITBOOK_JWT_CHAVE_PUBLICA` | `/etc/secrets/jwt-public.pem` |
+| `GITBOOK_JWT_CHAVE_PRIVADA` | `/etc/secrets/jwt-private.pem` |
+
+Adicione `jwt-public.pem` e `jwt-private.pem` como arquivos secretos no mesmo grupo. Remova do grupo qualquer `SPRING_DATASOURCE_URL` antiga, pois essa variável sobrepõe a URL JDBC do perfil `render`.
+
+O perfil `render` exige `sslmode=verify-full` e usa a truststore da JVM para validar a cadeia e o hostname do Neon. Ao validar o deploy, confirme que a imagem confia na CA do Neon e que a API conclui a conexão e a validação ou aplicação das migrações Flyway no PostgreSQL 18. Use evidência do cliente JDBC para verificar o TLS, pois o proxy do Neon termina a conexão TLS antes do PostgreSQL. O Compose continua usando sua configuração local. [TLS no pgJDBC](https://jdbc.postgresql.org/documentation/ssl/) · [Conexão segura no Neon](https://neon.com/docs/connect/connect-securely) · [Segredos no Render](https://render.com/docs/configure-environment-variables)
+
+O login aceita até 20 tentativas por IP por minuto e o cadastro público aceita até 5. As cotas são independentes, locais à instância da API e retornam `429 Too Many Requests` quando se esgotam. O cadastro aplica o limite antes de chamar o serviço que calcula o hash e grava o usuário.
+
+A API usa o IP da conexão por padrão. A propriedade `gitbook.auth.proxies-confiaveis` aceita IPs literais separados por vírgula. Preencha-a somente com os endereços confirmados dos proxies que acrescentam o IP do par anterior a `X-Forwarded-For`. Quando o par direto é confiável, a API percorre o cabeçalho da direita para a esquerda e usa o primeiro IP fora da lista. Valide a cadeia no Render tanto pela URL da API quanto pelo rewrite do frontend antes de configurar esses endereços.
+
+No teste público do deploy, a API direta e o rewrite retornaram `401` nas 21 tentativas de cada rota. O `429` esperado ainda precisa ser confirmado no Render com duas redes distintas e com a origem observada pelo Spring.
+
+## Estado do Terraform no Render
+
+O frontend principal é [gitbook-frontend.onrender.com](https://gitbook-frontend.onrender.com). O Terraform também registra o Static Site `gitbook`, ao qual o Render atribuiu `gitbook-nhyy.onrender.com` na tentativa de obter o endereço curto. A saída `frontend_url` aponta para o site principal.
+
+Para administrar o deploy existente em outro checkout, reutilize o estado local protegido de `infra/render`. Sem esse estado, importe os recursos já existentes antes do primeiro `apply`. Na sessão do Git Bash com as credenciais do Render carregadas, execute `terraform init` em `infra/render` e informe a branch em uso e o ID do grupo.
+
+```bash
+export TF_VAR_branch=feat/local-containerization
+read -rp 'ID do grupo (evg-...): ' TF_VAR_api_env_group_id
+export TF_VAR_api_env_group_id
+```
+
+Copie os IDs `srv-...` nas páginas dos três serviços no Render e substitua os valores de exemplo. Importe somente os recursos ausentes em `terraform state list`.
+
+```bash
+terraform import render_web_service.api srv-ID-DA-API
+terraform import 'render_static_site.frontend["gitbook-frontend"]' srv-ID-DO-SITE-PRINCIPAL
+terraform import 'render_static_site.frontend["gitbook"]' srv-ID-DO-SEGUNDO-SITE
+terraform import render_env_group_link.api "$TF_VAR_api_env_group_id"
+```
+
+Revise `terraform plan`. Ao recuperar o deploy atual, espere zero criações, atualizações ou remoções de recursos. Uma mudança somente em `frontend_url` é esperada se o estado ainda aponta para o site com sufixo. Guarde o estado fora do Git e mantenha a senha do Neon e as chaves JWT no grupo de ambiente.
+
+O merge na `main` integra o código. A troca da branch dos serviços é uma operação separada, pois uma atualização da API Free pode falhar no provider Render `1.9.1`. [Issue do provider](https://github.com/render-oss/terraform-provider-render/issues/80)
+
+## Boas práticas de segurança
 
 - Utilizar JWT com tempo de expiração adequado;
 

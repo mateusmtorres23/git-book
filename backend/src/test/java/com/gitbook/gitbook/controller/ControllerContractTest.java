@@ -1,14 +1,18 @@
 package com.gitbook.gitbook.controller;
 
 import com.gitbook.gitbook.controller.support.UsuarioAutenticadoResolver;
+import com.gitbook.gitbook.security.LimitadorLogin;
+import com.gitbook.gitbook.security.ResolvedorIpCliente;
 import com.gitbook.gitbook.service.*;
 import com.gitbook.gitbook.service.exceptions.*;
 import com.gitbook.gitbook.dtos.colaboraEm.*;
 import com.gitbook.gitbook.dtos.deadline.*;
+import com.gitbook.gitbook.dtos.usuario.AtualizarUsuarioRequestDTO;
 import com.gitbook.gitbook.models.enums.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.List;
@@ -22,18 +26,49 @@ class ControllerContractTest {
     private ColaboraEmService colaboracoes;
     private DeadlineService deadlines;
     private ConteudoCapituloService conteudos;
+    private UsuarioService usuarios;
+    private LimitadorLogin limitador;
     private MockMvc mvc;
 
     @BeforeEach void setup() {
         colaboracoes = mock(ColaboraEmService.class);
         deadlines = mock(DeadlineService.class);
         conteudos = mock(ConteudoCapituloService.class);
+        usuarios = mock(UsuarioService.class);
+        limitador = mock(LimitadorLogin.class);
         var usuarioAutenticado = mock(UsuarioAutenticadoResolver.class);
         when(usuarioAutenticado.resolver(isNull())).thenReturn(id);
         mvc = MockMvcBuilders.standaloneSetup(new ColaboraEmController(colaboracoes, usuarioAutenticado),
                 new DeadlineController(deadlines, usuarioAutenticado),
-                new ConteudoCapituloController(conteudos, usuarioAutenticado))
+                new ConteudoCapituloController(conteudos, usuarioAutenticado),
+                new UsuarioController(usuarios, usuarioAutenticado, limitador, new ResolvedorIpCliente("")))
                 .setControllerAdvice(new ApiExceptionHandler()).build();
+    }
+
+    @Test void cadastroBloqueadoNaoChamaServico() throws Exception {
+        doThrow(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.TOO_MANY_REQUESTS))
+                .when(limitador).verificar("192.0.2.10", LimitadorLogin.Operacao.CADASTRO);
+        mvc.perform(post("/api/users")
+                .with(request -> {
+                    request.setRemoteAddr("192.0.2.10");
+                    return request;
+                })
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"nomeUsuario":"Nome","email":"novo@example.com","senha":"SenhaForte123"}
+                        """))
+                .andExpect(status().isTooManyRequests());
+        verifyNoInteractions(usuarios);
+    }
+
+    @Test void atualizacaoDeContaEncaminhaConfirmacaoEMapeiaRejeicao() throws Exception {
+        var dados = new AtualizarUsuarioRequestDTO("Nome", "novo@example.com", null, "SenhaAtual123");
+        when(usuarios.atualizarUsuario(id, dados)).thenThrow(new AccessDeniedException("Confirme a senha atual."));
+
+        mvc.perform(put("/api/users/{id}", id).contentType(MediaType.APPLICATION_JSON).content("""
+                {"nomeUsuario":"Nome","email":"novo@example.com","senhaAtual":"SenhaAtual123"}
+                """)).andExpect(status().isForbidden());
+        verify(usuarios).atualizarUsuario(id, dados);
     }
 
     @Test void filtrosDevemSerExclusivos() throws Exception {

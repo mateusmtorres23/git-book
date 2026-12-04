@@ -3,9 +3,8 @@ import type { MouseEventHandler } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { caminhoNovoPullRequest, caminhoPullRequest, rotaEditor, rotaHistorico } from '../../app/rotas';
 import { useApi } from '../../shared/api/useApi';
-import { lerCacheAba, salvarCacheAba } from '../../shared/cache/tabDataCache';
 import { StatePanel } from '../../shared/components/StatePanel';
-import { useAuth } from '../auth/AuthProvider';
+import { useAuth, useCacheAbas } from '../auth/AuthProvider';
 import type { CargoColab } from '../books/books.api';
 import type { ContextoObra } from '../books/useBookContext';
 import { listarDeadlinesPorLivro } from '../deadlines/deadlines.api';
@@ -110,6 +109,7 @@ export function ResumoObra({ obra, contexto, podeGerenciar, seguirLink, aoAtuali
   aoAtualizar: (obra: Obra) => void;
 }) {
   const { api } = useAuth();
+  const { lerCacheAba, salvarCacheAba } = useCacheAbas();
   const clienteApi = useApi();
   const reduceMotion = useReducedMotion();
   const [editando, definirEdicao] = useState(false);
