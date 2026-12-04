@@ -43,8 +43,15 @@ resource "render_env_group_link" "api" {
   service_ids  = [render_web_service.api.id]
 }
 
+moved {
+  from = render_static_site.frontend
+  to   = render_static_site.frontend["gitbook-frontend"]
+}
+
 resource "render_static_site" "frontend" {
-  name           = "gitbook-frontend"
+  for_each = toset(["gitbook", "gitbook-frontend"])
+
+  name           = each.key
   repo_url       = "https://github.com/mateusmtorres23/git-book"
   branch         = var.branch
   root_directory = "frontend"
@@ -77,5 +84,5 @@ output "api_url" {
 
 output "frontend_url" {
   description = "URL pública do frontend."
-  value       = render_static_site.frontend.url
+  value       = render_static_site.frontend["gitbook-frontend"].url
 }
